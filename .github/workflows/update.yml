@@ -1,0 +1,45 @@
+name: update-data
+on:
+  schedule:
+    - cron: "17 9 * * 1-5"   # 평일 18:17 KST (DART 당일 공시 반영 후)
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "백필 시작일 YYYYMMDD (비우면 최근 45일 증분)"
+        required: false
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: DART (메자닌·공모채)
+        env: { DART_API_KEY: "${{ secrets.DART_API_KEY }}" }
+        run: |
+          if [ -n "${{ github.event.inputs.start }}" ]; then python collectors/dart_collect.py --start ${{ github.event.inputs.start }};
+          else python collectors/dart_collect.py; fi
+      - name: DART 원문 파싱 (인수자·콜·풋)
+        env: { DART_API_KEY: "${{ secrets.DART_API_KEY }}" }
+        run: python collectors/dart_docs.py 2023-01-01
+      - name: DART 공모채 원문 파싱 (확정금리·등급·민평 대비)
+        env: { DART_API_KEY: "${{ secrets.DART_API_KEY }}", BD_REDO: "1" }
+        run: python collectors/dart_bond_docs.py
+      - name: ECOS (금리·분기 채권통계)
+        env: { ECOS_API_KEY: "${{ secrets.ECOS_API_KEY }}" }
+        run: python collectors/ecos_collect.py
+      - name: 금융위·예탁원 (선택, 키 있을 때만)
+        env: { DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}" }
+        run: python collectors/ksd_collect.py || true
+      - name: Build
+        run: python build.py
+      - name: Commit
+        run: |
+          git config user.name "funding-monitor-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data docs
+          git diff --cached --quiet || git commit -m "data: $(date -u +%F)"
+          git push
