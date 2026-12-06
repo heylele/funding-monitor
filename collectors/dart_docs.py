@@ -40,7 +40,8 @@ def allottees(xml):
     out = []
     for tr in re.findall(r"<TR[^>]*>(.*?)</TR>", xml[j:k], re.S):
         cells = [strip(c) for c in re.findall(r"<T[DEU][^>]*>(.*?)</T[DEU]>", tr, re.S)]
-        if len(cells) >= 3 and not cells[0].startswith("발행") and cells[0] not in ("-", "합계", "계"):
+        if len(cells) >= 3 and not cells[0].startswith("발행") and cells[0] not in ("-", "합계", "계") \
+                and not re.search(r"작\s*성\s*책\s*임|대\s*표\s*이\s*사|성\s*명|전\s*화", cells[0]):
             amt = next((num(c) for c in reversed(cells) if re.fullmatch(r"[\d,]{5,}", c.replace(" ", ""))), None)
             out.append({"name": cells[0][:60], "rel": (cells[1] if cells[1] != "-" else "")[:40], "amt": amt})
     return out[:30]

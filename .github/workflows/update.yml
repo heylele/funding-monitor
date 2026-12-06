@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - name: DART (메자닌·공모채)
         env: { DART_API_KEY: "${{ secrets.DART_API_KEY }}" }
@@ -33,7 +33,9 @@ jobs:
         run: python collectors/ecos_collect.py
       - name: 금융위·예탁원 (선택, 키 있을 때만)
         env: { DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}" }
-        run: python collectors/ksd_collect.py || true
+        run: |
+          python collectors/ksd_collect.py backfill || true
+          python collectors/ksd_collect.py || true
       - name: Build
         run: python build.py
       - name: Commit

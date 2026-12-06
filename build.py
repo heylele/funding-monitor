@@ -116,7 +116,8 @@ def inv_name(n):
 def allot_s(m):
     a = m.get("allot") or []
     if not a: return ""
-    nm = list(dict.fromkeys(inv_name(x["name"]) for x in a))
+    nm = [n for n in dict.fromkeys(inv_name(x["name"]) for x in a) if not re.search(r"작\s*성\s*책\s*임|대\s*표\s*이\s*사", n)]
+    if not nm: return ""
     return ", ".join(nm[:3]) + (f" 외 {len(nm)-3}" if len(nm) > 3 else "")
 
 horizon = (dt.date.today() + dt.timedelta(days=550)).isoformat()
@@ -264,6 +265,79 @@ bond_list = [{"d": b["pay"], "corp": b["corp"], "tm": b["tm"], "amt": round(b["a
               "grade": b.get("grade"), "r": b.get("r"), "spr": b.get("spr"), "vs_mp": b.get("vs_mp"), "ten": b.get("ten")}
              for b in sorted(bonds, key=lambda r: r.get("pay") or "", reverse=True) if "2019-01-01" <= (b.get("pay") or "") <= (dt.date.today() + dt.timedelta(days=45)).isoformat()]
 
+# ---------------------------------------------------------------- 전체 채권시장 (금융위·예탁원 채권기본정보)
+ksd = load("ksd_bonds.json", {})
+ksd_snaps = load("ksd_snaps.json", [])
+KSD_FROM = "2020-07-01"   # 스냅샷이 2020-07부터라 그 이전 발행분은 불완전
+KCAT_NM = {"k_cpub": "회사채(공모)", "k_cprv": "회사채(사모)", "k_bank": "은행채", "k_card": "여전채(카드·캐피탈)", "k_fin": "기타 금융채(증권·보험·지주)",
+           "k_abs": "유동화(ABS·MBS)", "k_sp": "공사채(특수채)"}
+def kcat(r):
+    k = r.get("kind") or ""; nm = r.get("isur") or ""
+    if nm == "한국은행" or "통화안정" in (r.get("nm") or ""): return None   # 통안증권은 기업 조달이 아님
+    if k == "일반회사채": return "k_cpub" if r.get("offr") == "공모" else "k_cprv"
+    if k == "금융채":
+        if "은행" in nm or "뱅크" in nm: return "k_bank"
+        if re.search(r"카드|캐피탈|리스|파이낸|할부", nm): return "k_card"
+        return "k_fin"
+    if k in ("유동화SPC채", "MBS", "유동화수익증권", "유사집합투자기구채"): return "k_abs"
+    if k in ("특수채", "지방공사채"): return "k_sp"
+    return None
+def kgrade(r):
+    g = r.get("gr")
+    if not g: return "무등급"
+    g = collections.Counter(g).most_common(1)[0][0]
+    return gbucket([g]) or "무등급"
+def kdate(s): return f"{s[:4]}-{s[4:6]}-{s[6:8]}" if s and len(s) == 8 else None
+last_snap = max(ksd_snaps) if ksd_snaps else None
+ksd_rows = []
+for r in ksd.values():
+    c = kcat(r)
+    if not c or (r.get("eq") or "주식관련해당사항없음") not in ("주식관련해당사항없음", "") or not r.get("amt"): continue
+    iss, exp = kdate(r.get("iss")), kdate(r.get("exp"))
+    if not iss: continue
+    ksd_rows.append((c, iss, exp, r))
+    if iss >= KSD_FROM and iss <= TODAY:
+        daily[iss][c] += r["amt"] / EOK
+        daily[iss][c + "_n"] += 1
+daily_rows = [{"d": d, **{k: round(v, 1) for k, v in vals.items()}} for d, vals in sorted(daily.items()) if d >= "2019-01-01"]
+kwall = collections.defaultdict(lambda: collections.defaultdict(float))
+live = load("ksd_live.json", {}).get("bal", {})
+for c, iss, exp, r in ksd_rows:
+    if exp and exp > TODAY and r["isin"] in live:   # 최신 스냅샷에 잔존하는 종목만, 잔액 기준
+        kwall[exp[:7]][c] += (live[r["isin"]] if live[r["isin"]] is not None else r["amt"]) / EOK
+ksd_wall = [{"m": k, **{a: round(b_, 1) for a, b_ in v.items()}} for k, v in sorted(kwall.items())]
+# 금리 추이(표면이율 · 국고 대비)
+kacc = collections.defaultdict(lambda: collections.defaultdict(float))
+for c, iss, exp, r in ksd_rows:
+    if iss < KSD_FROM or iss > TODAY or r.get("cpn") is None or not (0 < r["cpn"] < 25) or not exp: continue
+    try: ten = (dt.date.fromisoformat(exp) - dt.date.fromisoformat(iss)).days / 365.25
+    except ValueError: continue
+    if ten < 0.9: continue  # 1년 미만 단기물 제외(금리 성격이 다름)
+    k = ktb_on(iss, ten); spr = (r["cpn"] - k) * 100 if k is not None else None
+    dims = {"전체": "전체", "종류": KCAT_NM[c], "등급": kgrade(r), "만기": tbucket(ten),
+            "공모/사모": "공모" if r.get("offr") == "공모" else "사모"}
+    for dim, g in dims.items():
+        if not g: continue
+        a = kacc[(iss[:4], dim, g)]
+        for met, v in (("r", r["cpn"]), ("spr", spr)):
+            if v is None: continue
+            a[met + "_w"] += v * r["amt"]; a[met + "_a"] += r["amt"]; a[met + "_s"] += v; a[met + "_n"] += 1
+ksd_rates = []
+for (y, dim, g), a in sorted(kacc.items()):
+    row = {"y": y, "dim": dim, "g": g, "n": int(a["r_n"]), "amt": round(a["r_a"] / EOK)}
+    for met in ("r", "spr"):
+        if a[met + "_n"]:
+            row[met] = round(a[met + "_w"] / a[met + "_a"], 2 if met == "r" else 0)
+            row[met + "_s"] = round(a[met + "_s"] / a[met + "_n"], 2 if met == "r" else 0)
+            row[met + "_nn"] = int(a[met + "_n"])
+    ksd_rates.append(row)
+# 드릴다운용 목록(별도 파일)
+ksd_list = sorted([{"d": iss, "isur": r.get("isur"), "nm": r.get("nm"), "ck": c, "cat": KCAT_NM[c], "offr": r.get("offr"),
+                    "amt": round(r["amt"] / EOK, 1), "cpn": r.get("cpn"), "gr": kgrade(r) if r.get("gr") else None,
+                    "g1": (r.get("gr") or [None])[0], "mat": exp, "rank": r.get("rank")}
+                   for c, iss, exp, r in ksd_rows if iss >= "2020-01-01"], key=lambda x: x["d"], reverse=True)
+json.dump(ksd_list, open(os.path.join(OUT, "ksd_list.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+
 def league(rows, since):
     acc = collections.defaultdict(lambda: [0.0, 0])
     for name, amt, d in rows:
@@ -283,7 +357,8 @@ leagues = {"bond_uw": league(uw_rows, y1), "mezz_inv": league(inv_rows, y1)}
 
 out = {"asof": TODAY, "daily": daily_rows, "wall": wall_rows, "overhang": over_rows, "put": put_rows, "over_deals": over_deals, "leagues": leagues,
        "rates": [{k: r[k] for k in ("d", "ktb3", "aa3", "bbb3", "cp91", "base") if k in r} for r in rates],
-       "ecos_q": ecos_q, "deals": deals, "mezz_rates": mezz_rates, "bond_rates": bond_rates, "mkt_year": mkt_year, "bonds": bond_list,
+       "ecos_q": ecos_q, "deals": deals, "mezz_rates": mezz_rates, "bond_rates": bond_rates, "ksd_rates": ksd_rates, "ksd_wall": ksd_wall,
+       "ksd_meta": {"from": KSD_FROM, "last_snap": last_snap, "n": len(ksd_rows)}, "mkt_year": mkt_year, "bonds": bond_list,
        "coverage": {"bond_first": min((b["pay"] for b in bonds if b.get("pay")), default=None),
                     "mezz_first": min((x for x in (m.get("pay") or m.get("board") for m in mezz) if x and x >= "2019"), default=None),
                     "n_bond": len(bonds), "n_mezz": len(mezz)}}
