@@ -36,6 +36,9 @@ jobs:
         run: |
           python collectors/ksd_collect.py backfill || true
           python collectors/ksd_collect.py || true
+      - name: 주가 (메자닌 전환가 비교, 선택)
+        env: { DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}" }
+        run: python collectors/price_collect.py || true
       - name: Build
         run: python build.py
       - name: Commit

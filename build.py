@@ -121,17 +121,38 @@ def allot_s(m):
     return ", ".join(nm[:3]) + (f" 외 {len(nm)-3}" if len(nm) > 3 else "")
 
 horizon = (dt.date.today() + dt.timedelta(days=550)).isoformat()
+prices = load("prices.json", {})
+PX = prices.get("px", {})
+def pnorm(s): return re.sub(r"\(주\)|㈜|주식회사|\s", "", s or "").upper()
+def price_of(m):
+    if m["type"] == "EB":   # 교환대상 종목 주가
+        tg = re.split(r"\s|보통주|우선주|기명식", m.get("target") or "")
+        for cand in [x for x in tg if x][:2]:
+            if pnorm(cand) in PX: return PX[pnorm(cand)][1], cand
+        return None, None
+    v = PX.get(pnorm(m["corp"]))
+    return (v[1], m["corp"]) if v else (None, None)
 over_deals = []
 for m in mezz:
     c, p_ = m.get("conv_from"), m.get("put_from")
     if not m.get("amt") or m["type"] not in ("CB", "BW", "EB"): continue
-    ev = [(c, "전환·행사 개시")] if c and TODAY < c <= horizon else []
-    ev += [(p_, "풋(조기상환청구) 개시")] if p_ and TODAY < p_ <= horizon else []
-    for d_, kind in ev:
-        over_deals.append({"d": d_, "ev": kind, "corp": m["corp"], "cls": LISTED.get(m["cls"], m["cls"]), "type": m["type"], "tm": m.get("tm"),
-                           "amt": round(m["amt"] / EOK, 1), "px": m.get("px"), "floor": m.get("floor"), "ratio": m.get("ratio"),
-                           "call": m.get("call_pct"), "mat": m.get("mat"), "inv": allot_s(m), "rcept": m["rcept_no"]})
-over_deals.sort(key=lambda r: r["d"])
+    conv_in = bool(c and TODAY < c <= horizon)
+    put_in = bool(p_ and TODAY < p_ <= horizon and (not m.get("mat") or p_ < m["mat"]))
+    conv_open = bool(c and c <= TODAY and (m.get("mat") or "9999") > TODAY)   # 이미 전환 가능(만기 전)
+    if not (conv_in or put_in or conv_open): continue
+    cur, cur_nm = price_of(m) if m["cls"] != "E" else (None, None)
+    px_ = m.get("px")
+    gap = round((cur / px_ - 1) * 100, 1) if cur and px_ else None
+    zone = None
+    if gap is not None:
+        zone = "내가격" if cur >= px_ else ("리픽싱 구간" if m.get("floor") and cur >= m["floor"] else "하한 아래")
+    over_deals.append({"conv": c, "put": p_ if (p_ and (not m.get("mat") or p_ < m["mat"])) else None, "conv_in": conv_in, "put_in": put_in, "conv_open": conv_open,
+                       "corp": m["corp"], "cls": LISTED.get(m["cls"], m["cls"]), "type": m["type"], "tm": m.get("tm"),
+                       "amt": round(m["amt"] / EOK, 1), "px": px_, "floor": m.get("floor"), "cur": cur, "gap": gap, "zone": zone,
+                       "ratio": m.get("ratio"), "call": m.get("call_pct"), "mat": m.get("mat"), "inv": allot_s(m), "rcept": m["rcept_no"],
+                       "board": m.get("board")})
+over_deals.sort(key=lambda r: min([x for x in (r["conv"] if r["conv_in"] else None, r["put"] if r["put_in"] else None) if x] or ["9999"]))
+price_asof = prices.get("asof")
 
 # ---------------------------------------------------------------- 특이점 플래그
 def ym(d): return d[:7] if d else ""
@@ -239,16 +260,17 @@ for bd in bonds:
     if c == "cp" or not bd.get("pay") or bd["pay"] < "2019" or bd["pay"] > TODAY: continue
     dims = {"전체": "전체", "등급": bd.get("gb"), "상품": CAT_NM[c], "만기": tbucket(bd.get("ten"))}
     for dim, g in dims.items():
-        if not g: continue
-        a = bacc[(bd["pay"][:4], dim, g)]
+      for tb in ("all", tbucket(bd.get("ten"))):
+        if not g or not tb or (dim == "만기" and tb != "all"): continue
+        a = bacc[(bd["pay"][:4], dim, g, tb)]
         a["n_all"] += 1
         for met in ("r", "spr", "vs_mp"):
             v = bd.get(met)
             if v is None: continue
             a[met + "_w"] += v * bd["amt"]; a[met + "_a"] += bd["amt"]; a[met + "_s"] += v; a[met + "_n"] += 1
 bond_rates = []
-for (y, dim, g), a in sorted(bacc.items()):
-    row = {"y": y, "dim": dim, "g": g, "n": int(a["r_n"]), "amt": round(a["r_a"] / EOK)}
+for (y, dim, g, tb), a in sorted(bacc.items()):
+    row = {"y": y, "dim": dim, "g": g, "tb": tb, "n": int(a["r_n"]), "amt": round(a["r_a"] / EOK)}
     for met in ("r", "spr", "vs_mp"):
         if a[met + "_n"]:
             row[met] = round(a[met + "_w"] / a[met + "_a"], 2 if met == "r" else 0)
@@ -317,14 +339,15 @@ for c, iss, exp, r in ksd_rows:
     dims = {"전체": "전체", "종류": KCAT_NM[c], "등급": kgrade(r), "만기": tbucket(ten),
             "공모/사모": "공모" if r.get("offr") == "공모" else "사모"}
     for dim, g in dims.items():
-        if not g: continue
-        a = kacc[(iss[:4], dim, g)]
+      for tb in ("all", tbucket(ten)):
+        if not g or not tb or (dim == "만기" and tb != "all"): continue
+        a = kacc[(iss[:4], dim, g, tb)]
         for met, v in (("r", r["cpn"]), ("spr", spr)):
             if v is None: continue
             a[met + "_w"] += v * r["amt"]; a[met + "_a"] += r["amt"]; a[met + "_s"] += v; a[met + "_n"] += 1
 ksd_rates = []
-for (y, dim, g), a in sorted(kacc.items()):
-    row = {"y": y, "dim": dim, "g": g, "n": int(a["r_n"]), "amt": round(a["r_a"] / EOK)}
+for (y, dim, g, tb), a in sorted(kacc.items()):
+    row = {"y": y, "dim": dim, "g": g, "tb": tb, "n": int(a["r_n"]), "amt": round(a["r_a"] / EOK)}
     for met in ("r", "spr"):
         if a[met + "_n"]:
             row[met] = round(a[met + "_w"] / a[met + "_a"], 2 if met == "r" else 0)
@@ -355,7 +378,7 @@ for m in mezz:
         if a.get("amt"): inv_rows.append((inv_name(a["name"]), a["amt"], m.get("pay") or m.get("board")))
 leagues = {"bond_uw": league(uw_rows, y1), "mezz_inv": league(inv_rows, y1)}
 
-out = {"asof": TODAY, "daily": daily_rows, "wall": wall_rows, "overhang": over_rows, "put": put_rows, "over_deals": over_deals, "leagues": leagues,
+out = {"asof": TODAY, "daily": daily_rows, "wall": wall_rows, "overhang": over_rows, "put": put_rows, "over_deals": over_deals, "price_asof": price_asof, "leagues": leagues,
        "rates": [{k: r[k] for k in ("d", "ktb3", "aa3", "bbb3", "cp91", "base") if k in r} for r in rates],
        "ecos_q": ecos_q, "deals": deals, "mezz_rates": mezz_rates, "bond_rates": bond_rates, "ksd_rates": ksd_rates, "ksd_wall": ksd_wall,
        "ksd_meta": {"from": KSD_FROM, "last_snap": last_snap, "n": len(ksd_rows)}, "mkt_year": mkt_year, "bonds": bond_list,
