@@ -8,6 +8,7 @@
 | `collectors/dart_collect.py` | DART: 메자닌 발행결정(CB·BW·EB, 상장+공시대상 비상장, 회차·금액·금리·전환가·리픽싱·자금용도) + 공모 회사채(증권신고서 채무증권, 트랜치별 금액·납입일·만기일) |
 | `collectors/dart_docs.py` | 메자닌 공시 원문 파싱: 배정 대상자(인수자), 콜옵션 비율·최대주주측 행사 여부, 풋 개시일 (캐시 `data/raw/mezz_docs.json`) |
 | `collectors/dart_bond_docs.py` | 공모채 원문 파싱: 증권발행실적보고서(신용등급·기관 배정 건수) + 마지막 [발행조건확정] 신고서(확정 이자율·개별민평 대비 가산금리) |
+| `collectors/dart_bookbuild.py` | 공모채 수요예측 결과(투자설명서): 회차별 참여 건수·금액·경쟁률 → 최초 모집금액·증액 배수·미달. 2019년부터 남은 것을 최근 것부터, 실행당 40분 예산으로 조금씩 채움 |
 | `collectors/ecos_collect.py` | 한국은행 ECOS: 국고3년·회사채 AA-/BBB-·CP·기준금리(일별), 상세채권통계 분기 순발행·잔액(사모·금융채 포함 전체 시장) |
 | `collectors/ksd_collect.py` | 금융위원회·예탁결제원 채권기본정보(공공데이터포털): 월말 잔존 스냅샷을 ISIN으로 합쳐 사모채·은행채·여전채·ABS·공사채 발행/만기 재구성(2020-07~). 최신 잔액은 `ksd_live.json` |
 | `build.py` | 집계·만기벽·오버행·특이점 플래그 → `docs/data.json` |

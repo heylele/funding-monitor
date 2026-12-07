@@ -7,12 +7,15 @@ on:
       start:
         description: "백필 시작일 YYYYMMDD (비우면 최근 45일 증분)"
         required: false
+      book_start:
+        description: "수요예측 백필 시작일 YYYYMMDD (비우면 2019년부터 남은 것을 최근 것부터 40분간)"
+        required: false
 permissions:
   contents: write
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -28,6 +31,11 @@ jobs:
       - name: DART 공모채 원문 파싱 (확정금리·등급·민평 대비)
         env: { DART_API_KEY: "${{ secrets.DART_API_KEY }}", BD_REDO: "1" }
         run: python collectors/dart_bond_docs.py
+      - name: DART 수요예측 결과 (투자설명서)
+        env: { DART_API_KEY: "${{ secrets.DART_API_KEY }}" }
+        run: python collectors/dart_bookbuild.py "${{ github.event.inputs.book_start }}"
+        timeout-minutes: 60
+        continue-on-error: true
       - name: ECOS (금리·분기 채권통계)
         env: { ECOS_API_KEY: "${{ secrets.ECOS_API_KEY }}" }
         run: python collectors/ecos_collect.py

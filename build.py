@@ -35,6 +35,7 @@ LISTED = {"Y": "코스피", "K": "코스닥", "N": "코넥스", "E": "비상장"
 
 # ---------------------------------------------------------------- 공모채 원문(등급·확정금리·민평 대비) 결합
 bdocs = load("bond_docs.json", {})
+book = load("bond_book.json", {})
 rate_by_d = {r["d"]: r for r in rates}
 _rd = sorted(rate_by_d)
 import bisect
@@ -69,6 +70,20 @@ for bd in bonds:
     except Exception: bd["ten"] = None
     k = ktb_on(bd["pay"], bd["ten"]) if bd["r"] and bd["ten"] else None
     bd["spr"] = round((bd["r"] - k) * 100) if k is not None else None
+    bk = book.get(f"{bd['corp_code']}|{bd['tm']}", {})
+    if bk.get("comp") and bk.get("demand"):
+        # 표 단위(억원/백만원)를 발행금액과 맞는 쪽으로 판정: 최초 모집 대비 최종 발행이 0.5~4배인 단위 채택
+        amt_e = bd["amt"] / EOK; u = None
+        for cu in (bk.get("unit", 1e8), 1e8, 1e6):
+            init_c = bk["demand"] * cu / EOK / bk["comp"]
+            if init_c and 0.5 <= amt_e / init_c <= 4: u = cu; break
+        if u is None: u = bk.get("unit", 1e8)
+        bd["comp"] = bk["comp"]; bd["demand"] = round(bk["demand"] * u / EOK, 1); bd["n_bk"] = bk.get("n")
+        init = bd["demand"] / bk["comp"] if bk["comp"] else None
+        bd["init"] = round(init, 1) if init else None
+        up = (bd["amt"] / EOK) / init if init else None
+        bd["up"] = round(up, 2) if up and 0.5 <= up <= 4 else None   # 범위 밖이면 표 단위 판독 실패로 보고 비움
+        if bd["up"] is None: bd["init"] = None
 
 # ---------------------------------------------------------------- 일별 발행
 daily = collections.defaultdict(lambda: collections.defaultdict(float))
@@ -264,19 +279,34 @@ for bd in bonds:
         if not g or not tb or (dim == "만기" and tb != "all"): continue
         a = bacc[(bd["pay"][:4], dim, g, tb)]
         a["n_all"] += 1
-        for met in ("r", "spr", "vs_mp"):
+        for met in ("r", "spr", "vs_mp", "comp"):
             v = bd.get(met)
             if v is None: continue
             a[met + "_w"] += v * bd["amt"]; a[met + "_a"] += bd["amt"]; a[met + "_s"] += v; a[met + "_n"] += 1
 bond_rates = []
 for (y, dim, g, tb), a in sorted(bacc.items()):
     row = {"y": y, "dim": dim, "g": g, "tb": tb, "n": int(a["r_n"]), "amt": round(a["r_a"] / EOK)}
-    for met in ("r", "spr", "vs_mp"):
+    for met in ("r", "spr", "vs_mp", "comp"):
         if a[met + "_n"]:
-            row[met] = round(a[met + "_w"] / a[met + "_a"], 2 if met == "r" else 0)
-            row[met + "_s"] = round(a[met + "_s"] / a[met + "_n"], 2 if met == "r" else 0)
+            row[met] = round(a[met + "_w"] / a[met + "_a"], 2 if met in ("r", "comp") else 0)
+            row[met + "_s"] = round(a[met + "_s"] / a[met + "_n"], 2 if met in ("r", "comp") else 0)
             row[met + "_nn"] = int(a[met + "_n"])
     bond_rates.append(row)
+
+# ---------------------------------------------------------------- 수요예측 월별 통계
+bm = collections.defaultdict(lambda: {"n": 0, "cs": 0.0, "cw": 0.0, "iw": 0.0, "up": 0, "flat": 0, "under": 0, "ninv": 0})
+for bd in bonds:
+    if bcat(bd) == "cp" or not bd.get("comp") or not bd.get("pay") or bd["pay"] > TODAY: continue
+    for g in ("전체", bd.get("gb")):
+        if not g: continue
+        a = bm[(bd["pay"][:7], g)]
+        a["n"] += 1; a["cs"] += bd["comp"]; a["ninv"] += bd.get("n_bk") or 0
+        if bd.get("init"): a["cw"] += bd["comp"] * bd["init"]; a["iw"] += bd["init"]
+        if bd["comp"] < 1: a["under"] += 1
+        elif (bd.get("up") or 1) > 1.05: a["up"] += 1
+        else: a["flat"] += 1
+book_m = [{"m": m, "g": g, "n": a["n"], "comp": round(a["cs"] / a["n"], 2), "comp_w": round(a["cw"] / a["iw"], 2) if a["iw"] else None,
+           "up": a["up"], "flat": a["flat"], "under": a["under"], "ninv": round(a["ninv"] / a["n"], 1)} for (m, g), a in sorted(bm.items())]
 
 def lead(b):
     u = b.get("uw") or []
@@ -284,7 +314,8 @@ def lead(b):
     return ", ".join(dict.fromkeys(ld)) if ld else ""
 bond_list = [{"d": b["pay"], "corp": b["corp"], "tm": b["tm"], "amt": round(b["amt"] / EOK, 1), "mat": b["mat"],
               "cat": CAT_NM[bcat(b)], "ck": bcat(b), "kind": b["kind"], "rcept": b["rcept_no"], "lead": lead(b), "n_uw": len(b.get("uw") or []),
-              "grade": b.get("grade"), "r": b.get("r"), "spr": b.get("spr"), "vs_mp": b.get("vs_mp"), "ten": b.get("ten")}
+              "grade": b.get("grade"), "r": b.get("r"), "spr": b.get("spr"), "vs_mp": b.get("vs_mp"), "ten": b.get("ten"),
+              "comp": b.get("comp"), "up": b.get("up"), "init": b.get("init"), "demand": b.get("demand"), "n_bk": b.get("n_bk"), "gb": b.get("gb")}
              for b in sorted(bonds, key=lambda r: r.get("pay") or "", reverse=True) if "2019-01-01" <= (b.get("pay") or "") <= (dt.date.today() + dt.timedelta(days=45)).isoformat()]
 
 # ---------------------------------------------------------------- 전체 채권시장 (금융위·예탁원 채권기본정보)
@@ -380,7 +411,7 @@ leagues = {"bond_uw": league(uw_rows, y1), "mezz_inv": league(inv_rows, y1)}
 
 out = {"asof": TODAY, "daily": daily_rows, "wall": wall_rows, "overhang": over_rows, "put": put_rows, "over_deals": over_deals, "price_asof": price_asof, "leagues": leagues,
        "rates": [{k: r[k] for k in ("d", "ktb3", "aa3", "bbb3", "cp91", "base") if k in r} for r in rates],
-       "ecos_q": ecos_q, "deals": deals, "mezz_rates": mezz_rates, "bond_rates": bond_rates, "ksd_rates": ksd_rates, "ksd_wall": ksd_wall,
+       "ecos_q": ecos_q, "deals": deals, "mezz_rates": mezz_rates, "bond_rates": bond_rates, "ksd_rates": ksd_rates, "book_m": book_m, "ksd_wall": ksd_wall,
        "ksd_meta": {"from": KSD_FROM, "last_snap": last_snap, "n": len(ksd_rows)}, "mkt_year": mkt_year, "bonds": bond_list,
        "coverage": {"bond_first": min((b["pay"] for b in bonds if b.get("pay")), default=None),
                     "mezz_first": min((x for x in (m.get("pay") or m.get("board") for m in mezz) if x and x >= "2019"), default=None),
