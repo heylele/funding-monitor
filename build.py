@@ -409,7 +409,56 @@ for m in mezz:
         if a.get("amt"): inv_rows.append((inv_name(a["name"]), a["amt"], m.get("pay") or m.get("board")))
 leagues = {"bond_uw": league(uw_rows, y1), "mezz_inv": league(inv_rows, y1)}
 
-out = {"asof": TODAY, "daily": daily_rows, "wall": wall_rows, "overhang": over_rows, "put": put_rows, "over_deals": over_deals, "price_asof": price_asof, "leagues": leagues,
+# ---------------------------------------------------------------- 만기·풋 도래 기업 유동성 점검 (duelib + dart_health)
+import duelib
+health = load("health.json", {}) or {}
+ccodes = load("corp_codes.json", {}) or {}
+by_name, by_code = ccodes.get("by_name", {}), ccodes.get("by_code", {})
+grade_by_code = {}
+for b in sorted(bonds, key=lambda r: r.get("pay") or ""):
+    if b.get("grade"): grade_by_code[b["corp_code"]] = b["grade"]
+cls_by_code = {m["corp_code"]: m.get("cls") for m in mezz}
+m6 = (dt.date.today() - dt.timedelta(days=183)).isoformat()
+refi6 = collections.defaultdict(lambda: [0, 0.0])
+for m in mezz:
+    d = m.get("board") or ""
+    use = m.get("use") or {}
+    if d >= m6 and m.get("amt") and use.get("채무상환", 0) > 0:
+        refi6[m["corp_code"]][0] += 1; refi6[m["corp_code"]][1] += use["채무상환"] / EOK
+obs, DUE_S, DUE_E = duelib.obligations(dt.date.today(), 3)
+due_grp = {}
+for o in obs:
+    code = o["corp_code"] or by_name.get(duelib.norm(o["corp"]))
+    k = code or o["key"]
+    g = due_grp.get(k)
+    if not g:
+        nm = by_code.get(code, [o["corp"]])[0] if code else o["corp"]
+        sc = by_code.get(code, [None, ""])[1] if code else ""
+        cl = cls_by_code.get(code) or o.get("cls")
+        mk = LISTED.get(cl) if cl else ("상장" if sc else "비상장")
+        g = due_grp[k] = {"code": code, "corp": nm, "mk": mk, "fin": o["fin"], "grade": grade_by_code.get(code), "items": []}
+    if o.get("grade") and not g["grade"]: g["grade"] = o["grade"]
+    it = {x: o.get(x) for x in ("d", "ev", "prod", "amt", "basis", "offr", "exact", "rcept", "px", "floor", "mat")}
+    it["tm"] = o.get("tm") if o["prod"] in ("CB", "BW", "EB") else (o.get("tm") or "")
+    if o.get("grade"): it["gr"] = o["grade"]
+    if o["prod"] in ("CB", "BW", "EB") and o.get("px"):
+        cur = PX.get(pnorm(o["corp"]))
+        if cur: it["cur"] = cur[1]
+    g["items"].append(it)
+due_cos = []
+for k, g in due_grp.items():
+    h = health.get(g["code"] or "", {})
+    f = h.get("fin")
+    if f:
+        f = {a: (round(v / EOK, 1) if isinstance(v, (int, float)) else v) for a, v in f.items()}
+    evs = [dict(e, lvl="amber") if re.search(r"해제|해소|철회|취하|기각|취소", e["nm"]) else e for e in h.get("ev", [])]   # 해제·철회류는 주의로 낮춤
+    g.update({"f": f, "ev": evs, "h_asof": h.get("asof"), "refi": refi6.get(g["code"]) if g["code"] else None})
+    g["items"].sort(key=lambda x: x["d"])
+    due_cos.append(g)
+due_cos.sort(key=lambda g: -sum(i["amt"] for i in g["items"]))
+due = {"from": DUE_S, "to": DUE_E, "cos": due_cos, "n_health": sum(1 for g in due_cos if g.get("h_asof"))}
+
+out = {"asof": TODAY, "due": due, "daily": daily_rows, "wall": wall_rows, "overhang": over_rows, "put": put_rows, "over_deals": over_deals, "price_asof": price_asof, "leagues": leagues,
        "rates": [{k: r[k] for k in ("d", "ktb3", "aa3", "bbb3", "cp91", "base") if k in r} for r in rates],
        "ecos_q": ecos_q, "deals": deals, "mezz_rates": mezz_rates, "bond_rates": bond_rates, "ksd_rates": ksd_rates, "book_m": book_m, "ksd_wall": ksd_wall,
        "ksd_meta": {"from": KSD_FROM, "last_snap": last_snap, "n": len(ksd_rows)}, "mkt_year": mkt_year, "bonds": bond_list,
@@ -417,4 +466,4 @@ out = {"asof": TODAY, "daily": daily_rows, "wall": wall_rows, "overhang": over_r
                     "mezz_first": min((x for x in (m.get("pay") or m.get("board") for m in mezz) if x and x >= "2019"), default=None),
                     "n_bond": len(bonds), "n_mezz": len(mezz)}}
 json.dump(out, open(os.path.join(OUT, "data.json"), "w"), ensure_ascii=False, separators=(",", ":"))
-print("built", {k: len(v) if isinstance(v, list) else v for k, v in out.items() if k != "coverage"}, out["coverage"])
+print("built", {k: len(v) if isinstance(v, list) else v for k, v in out.items() if k not in ("coverage", "due")}, out["coverage"])

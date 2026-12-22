@@ -65,7 +65,7 @@ details.guide summary{cursor:pointer;font-weight:650;font-size:14px}details.guid
   <div class="sub">공모 회사채 · 메자닌(CB/BW/EB, 상장·비상장) 발행 총량 · 만기벽 · 금리 — <span id="asof"></span></div></div>
   <div class="seg" id="theme"><button data-t="">자동</button><button data-t="light">라이트</button><button data-t="dark">다크</button></div>
 </header>
-<nav><a href="#flow">발행 총량</a><a href="#wall">만기벽</a><a href="#over">오버행</a><a href="#rates">금리·스프레드</a><a href="#issrate">발행금리 추이</a><a href="#demand">수요 강도</a><a href="#market">전체시장(분기)</a><a href="#deals">메자닌 딜·특이점</a><a href="#bondlist">공모채 리스트</a><a href="#league">리그테이블</a><a href="#src">출처·커버리지</a></nav>
+<nav><a href="#flow">발행 총량</a><a href="#wall">만기벽</a><a href="#due" style="color:var(--red);border-color:var(--red)">만기 도래 위험</a><a href="#over">오버행</a><a href="#rates">금리·스프레드</a><a href="#issrate">발행금리 추이</a><a href="#demand">수요 강도</a><a href="#market">전체시장(분기)</a><a href="#deals">메자닌 딜·특이점</a><a href="#bondlist">공모채 리스트</a><a href="#league">리그테이블</a><a href="#src">출처·커버리지</a></nav>
 
 <details class="guide" id="guide" open>
   <summary>데이터 기준 안내 — "공모 상세(DART)"와 "전체 채권시장(예탁원)"은 무엇이 다른가</summary>
@@ -121,6 +121,23 @@ details.guide summary{cursor:pointer;font-weight:650;font-size:14px}details.guid
   <div class="legend" id="wallLegend"></div>
   <div class="chart" id="wallChart"></div>
   <div id="wallDrill"></div>
+</section>
+
+<section class="card" id="due">
+  <h2>만기 도래 위험 — 이달·다음 달 회사채·CB 만기/풋 도래 기업 유동성 점검 <span class="basis-tag" id="dueTag"></span></h2>
+  <div class="how"><b>무엇을 보나</b> 선택한 달에 회사채(공모·사모) 만기나 CB·BW·EB 만기·풋(조기상환청구)이 돌아오는 기업을 모으고, 최근 분기 재무(DART)와 지난 12개월 공시로 갚을 힘이 있는지 점검합니다. <b>위험 등급</b>은 부실 공시, 자본잠식, 현금/도래액, 유동비율, 부채비율, 영업적자, 신용등급, 최근 차환성 메자닌 발행을 점수로 합친 것입니다(경계 6점 이상 · 주의 3~5 · 관찰 1~2). 행을 누르면 도래 내역과 공시가 펼쳐집니다.</div>
+  <div class="kpis" id="dueKpis" style="margin-top:10px"></div>
+  <div class="row">
+    <div class="seg" id="dueM"></div>
+    <div class="seg" id="dueP"><button data-v="" class="on">전체</button><button data-v="bond">회사채</button><button data-v="mezz">CB·BW·EB</button></div>
+    <div class="seg" id="dueR"><button data-v="0" class="on">전체</button><button data-v="1">관찰 이상</button><button data-v="3">주의 이상</button><button data-v="6">경계</button></div>
+    <div class="seg" id="dueS"><button data-v="risk" class="on">위험순</button><button data-v="amt">금액순</button><button data-v="d">일자순</button><button data-v="cov">현금커버 낮은순</button></div>
+    <label class="sub"><input type="checkbox" id="dueFin"> 금융사 포함</label>
+    <label class="sub"><input type="checkbox" id="dueBal"> 잔액 확인분만</label>
+    <input type="search" id="dueQ" placeholder="회사 검색"><span class="sub" id="dueCount"></span>
+  </div>
+  <div class="tbl" style="max-height:640px"><table id="dueTbl"><thead><tr><th>회사</th><th>시장·등급</th><th>도래 내역</th><th class="n">도래 합계(억)</th><th class="n">현금성(억)</th><th class="n">현금/도래</th><th class="n">유동비율</th><th class="n">부채비율</th><th class="n">영업이익(억)</th><th>위험</th><th>사유</th></tr></thead><tbody></tbody></table></div>
+  <div class="note" id="dueNote"></div>
 </section>
 
 <section class="card" id="over">
@@ -674,11 +691,70 @@ function renderBonds(){const c=$('#bCat').value,q=$('#bQ').value.trim();const ro
 
 function renderLeague(){const t=(rows,h)=>`<thead><tr><th>#</th><th>${h}</th><th class="n">금액</th><th class="n">건수</th></tr></thead><tbody>`+rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.n}</td><td class="n">${jo(r.amt)}</td><td class="n">${r.cnt}</td></tr>`).join('')+'</tbody>';
  $('#lgBond').innerHTML=t(D.leagues.bond_uw,'공모채 인수 증권사');$('#lgMezz').innerHTML=t(D.leagues.mezz_inv,'메자닌 인수자(배정 대상자)')}
+
+// ---------- 만기 도래 위험
+const DU={m:0,p:'',r:0,s:'risk',open:new Set()};
+function dueMonths(){const a=[];const s=dloc(D.due.from);for(let i=0;i<3;i++){const t=new Date(s.getFullYear(),s.getMonth()+i,1);a.push(ymd(t).slice(0,7))}return a}
+function dueScore(g,items){const f=g.f||{},rs=[];let sc=0;const add=(p,t,c)=>{sc+=p;rs.push([t,c])};
+ const due=items.reduce((a,x)=>a+x.amt,0);
+ (g.ev||[]).filter(e=>e.lvl==='red').slice(0,2).forEach(e=>add(5,e.nm.replace(/\s+/g,' ').slice(0,26),'red'));
+ if((g.ev||[]).some(e=>e.lvl==='amber'))add(1,'주의 공시 '+(g.ev||[]).filter(e=>e.lvl==='amber').length+'건','amber');
+ if(f.eq!=null){if(f.eq<=0)add(4,'완전자본잠식','red');else if(f.cap&&f.eq<f.cap)add(2,'부분 자본잠식','red')}
+ const cash=f.cash!=null?(f.cash+(f.stfin||0)):null;const cov=cash!=null&&due>0?cash/due:null;
+ if(cov!=null){if(cov<0.5)add(3,`현금이 도래액의 ${fmt(cov*100,0)}%`,'red');else if(cov<1)add(2,`현금 < 도래액(${fmt(cov*100,0)}%)`,'amber')}
+ const cr=f.ca&&f.cl?f.ca/f.cl:null;if(cr!=null){if(cr<0.5)add(2,`유동비율 ${fmt(cr*100,0)}%`,'red');else if(cr<1)add(1,`유동비율 ${fmt(cr*100,0)}%`,'amber')}
+ const dr=f.liab!=null&&f.eq>0?f.liab/f.eq:null;if(dr!=null){if(dr>4)add(2,`부채비율 ${fmt(dr*100,0)}%`,'red');else if(dr>2)add(1,`부채비율 ${fmt(dr*100,0)}%`,'amber')}
+ if(f.op!=null&&f.op<0)add(1,'영업적자(누적)','amber');
+ const gr=g.grade||'';if(/^(BBB|BB|B|C|D)/.test(gr))add(1,'등급 '+gr,'amber');else if(!gr&&items.some(x=>x.prod==='회사채'&&x.offr==='사모'))add(1,'무등급 사모채','gray');
+ if(g.refi&&g.refi[0])add(1,`6개월 내 차환성 메자닌 ${g.refi[0]}건`,'amber');
+ const ip=items.filter(x=>x.ev==='풋'&&x.cur&&x.px&&(x.cur<(x.floor||x.px*0.7)));if(ip.length)add(1,'주가 < 리픽싱 하한(풋 유력)','amber');
+ if(!g.f&&!g.fin)rs.push([g.h_asof?'재무 미제공(DART)':'재무 수집 전','gray']);
+ return {sc,rs,due,cash,cov,cr,dr,lvl:sc>=6?'경계':sc>=3?'주의':sc>=1?'관찰':'양호'}}
+function renderDue(){if(!D.due){$('#due').style.display='none';return}const ms=dueMonths();
+ $('#dueM').innerHTML=ms.map((m,i)=>`<button data-v="${i}" class="${DU.m===i?'on':''}">${i===0?'이번 달':i===1?'다음 달':'다다음 달'} (${+m.slice(5)}월)</button>`).join('')+`<button data-v="9" class="${DU.m===9?'on':''}">3개월 전체</button>`;
+ $('#dueTag').textContent=`${D.due.from} ~ ${D.due.to} · 재무 수집 ${D.due.n_health}곳`;
+ const inM=x=>DU.m===9||x.d.slice(0,7)===ms[DU.m];const isB=x=>x.prod==='회사채'||x.prod==='여전채';
+ const fin=$('#dueFin').checked,bal=$('#dueBal').checked,q=$('#dueQ').value.trim();
+ let rows=[],all=[];D.due.cos.forEach(g=>{if(g.fin&&!fin)return;if(q&&!g.corp.includes(q))return;
+  const it=g.items.filter(x=>inM(x)&&(!DU.p||(DU.p==='bond'?isB(x):!isB(x)))&&(!bal||x.basis==='잔액')&&x.d>=D.asof);
+  if(!it.length)return;const s=dueScore(g,it);all.push(s);if(s.sc<DU.r)return;rows.push({g,it,...s,d0:it[0].d})});
+ const LV={'경계':3,'주의':2,'관찰':1,'양호':0};
+ rows.sort(DU.s==='risk'?(a,b)=>b.sc-a.sc||b.due-a.due:DU.s==='amt'?(a,b)=>b.due-a.due:DU.s==='d'?(a,b)=>a.d0<b.d0?-1:1:(a,b)=>(a.cov??99)-(b.cov??99));
+ const tot=rows.reduce((a,r)=>a+r.due,0),red=all.filter(r=>r.lvl==='경계'),amb=all.filter(r=>r.lvl==='주의');
+ const sumP=k=>rows.reduce((a,r)=>a+r.it.filter(x=>k==='bond'?isB(x):!isB(x)).reduce((b,x)=>b+x.amt,0),0);
+ $('#dueKpis').innerHTML=[['도래 기업',`${rows.length}곳`,`합계 ${jo(tot)}`],['회사채 만기',jo(sumP('bond')),'공모+사모, 예탁원 잔액'],['CB·BW·EB 만기·풋',jo(sumP('mezz')),'풋은 기간 내 첫 행사 가능일'],
+  ['경계',`<span style="color:var(--red)">${red.length}곳</span>`,jo(red.reduce((a,r)=>a+r.due,0))],['주의',`<span style="color:var(--amber)">${amb.length}곳</span>`,jo(amb.reduce((a,r)=>a+r.due,0))]]
+  .map(([l,v,d])=>`<div class="kpi"><div class="l">${l}</div><div class="v" style="font-size:19px">${v}</div><div class="d">${d}</div></div>`).join('');
+ $('#dueCount').textContent=`${rows.length}곳 · ${jo(tot)}`;
+ const lvb=l=>`<span class="b ${l==='경계'?'red':l==='주의'?'amber':'gray'}" style="font-weight:650">${l}</span>`;
+ const itl=x=>`<div class="nw" style="font-size:12px">${x.d.slice(5)} <b>${x.prod} ${x.ev}</b>${x.exact===false?'<span class="sub">(추정)</span>':''} ${fmt(x.amt,0)}억${x.basis==='발행액'?'<span class="sub">·발행액</span>':''}${x.offr==='사모'&&x.prod==='회사채'?'<span class="sub">·사모</span>':''}</div>`;
+ const pct=(v,bad,warn,inv)=>v==null?'<span class="sub">-</span>':`<span class="${(inv?v>bad:v<bad)?'b red':(inv?v>warn:v<warn)?'b amber':''}">${fmt(v*100,0)}%</span>`;
+ $('#dueTbl tbody').innerHTML=rows.slice(0,400).map((r,i)=>{const g=r.g,f=g.f||{};const id=(g.code||g.corp);const op=DU.open.has(id);
+  const dart=g.code?`https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&textCrpCik=${g.code}`:null;
+  const main=`<tr data-id="${id}" style="cursor:pointer"><td style="min-width:100px"><b>${g.corp}</b>${dart?` <a href="${dart}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="sub">DART</a>`:''}${f.period?`<div class="sub" style="font-size:11px">${f.period} ${f.basis}</div>`:''}</td>
+   <td class="nw">${g.mk||'-'}${g.fin?' · 금융':''}<div class="sub" style="font-size:11px">${g.grade||'무등급'}</div></td>
+   <td>${r.it.slice(0,op?99:3).map(itl).join('')}${!op&&r.it.length>3?`<div class="sub" style="font-size:11px">외 ${r.it.length-3}건 ▾</div>`:''}</td>
+   <td class="n"><b>${fmt(r.due,0)}</b></td><td class="n">${r.cash!=null?fmt(r.cash,0):'-'}</td><td class="n">${pct(r.cov,0.5,1)}</td><td class="n">${pct(r.cr,0.5,1)}</td><td class="n">${pct(r.dr,4,2,true)}</td>
+   <td class="n">${f.op!=null?`<span style="${f.op<0?'color:var(--red)':''}">${fmt(f.op,0)}</span>`:'-'}</td><td class="nw">${lvb(r.lvl)}<div class="sub" style="font-size:11px">${r.sc}점</div></td>
+   <td>${r.rs.map(([t,c])=>`<span class="b ${c}">${t}</span>`).join('')}</td></tr>`;
+  const det=op?`<tr><td colspan="11" style="background:var(--bg)"><div class="sub" style="font-size:12px;line-height:1.7">${r.it.map(x=>`${x.d} · ${x.prod} ${x.ev} · ${x.tm||''} · ${fmt(x.amt,1)}억(${x.basis}${x.gr?' · '+x.gr:''})${x.px?` · 전환가 ${fmt(x.px)}${x.floor?' / 하한 '+fmt(x.floor):''}${x.cur?' / 현재가 '+fmt(x.cur):''}`:''}${x.rcept?` · <a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${x.rcept}" target="_blank" rel="noopener">발행공시</a>`:''}`).join('<br>')}
+   ${f.period?`<br><b>재무(${f.period}, ${f.basis}, 억원)</b> 현금성 ${fmt(f.cash,0)} · 단기금융 ${fmt(f.stfin,0)} · 유동자산 ${fmt(f.ca,0)} · 유동부채 ${fmt(f.cl,0)} · 단기차입·유동성사채 ${fmt(f.stdebt,0)} · 부채 ${fmt(f.liab,0)} · 자본 ${fmt(f.eq,0)} · 매출 ${fmt(f.rev,0)} · 영업이익 ${fmt(f.op,0)} · 순이익 ${fmt(f.ni,0)}`:''}
+   ${(g.ev||[]).length?'<br><b>최근 12개월 주의 공시</b> '+g.ev.map(e=>`<a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${e.rcept}" target="_blank" rel="noopener" style="${e.lvl==='red'?'color:var(--red)':''}">${e.d} ${e.nm}</a>`).join(' · '):''}
+   ${g.refi&&g.refi[0]?`<br><b>최근 6개월 채무상환 목적 메자닌</b> ${g.refi[0]}건 · ${fmt(g.refi[1],0)}억`:''}</div></td></tr>`:'';
+  return main+det}).join('');
+ $('#dueNote').innerHTML=`<b>도래액</b>: 일반 회사채는 금융위·예탁원 채권기본정보의 최신 잔액(기준 ${D.ksd_meta&&D.ksd_meta.last_snap||'-'}), CB·BW·EB는 예탁원 종목과 발행사·회차(또는 발행일)로 맞춘 잔액이며, 맞추지 못한 건은 <b>발행액</b>으로 표시합니다(전환·상환으로 이미 줄었을 수 있음). 예탁원에서 소멸이 확인된 메자닌은 뺐습니다.
+  <b>풋</b>은 첫 조기상환청구일 이후 3개월마다 행사할 수 있다고 보고 기간 안의 첫 가능일 하나만 셉니다('추정' 표시). 실제 행사 규모는 주가·전환가에 따라 크게 다릅니다.
+  <b>재무</b>는 OpenDART 최근 분기·반기·연간 보고서(연결 우선) — 사업보고서 제출 대상이 아닌 비상장사는 '재무 미제공'. 현금성 = 현금및현금성자산+단기금융상품, 영업이익은 누적. <b>주의 공시</b>는 공시 제목 키워드(회생·부도·기한이익상실·원리금 미지급·감사의견·관리종목·영업정지 등)로 골라낸 것이라 원문 확인이 필요합니다.
+  금융사(카드·캐피탈·증권 등)는 유동비율 지표가 맞지 않아 기본으로 숨기고 재무를 수집하지 않습니다. 신용평가 판단이 아닌 선별용 보조 지표입니다.`}
+['dueM','dueP','dueR','dueS'].forEach(id=>{document.getElementById(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
+ if(id==='dueM')DU.m=+v;if(id==='dueP')DU.p=v;if(id==='dueR')DU.r=+v;if(id==='dueS')DU.s=v;if(id!=='dueM')mark('#'+id,b);renderDue()}});
+['#dueFin','#dueBal'].forEach(s=>$(s).onchange=renderDue);$('#dueQ').oninput=renderDue;
+document.getElementById('dueTbl').onclick=e=>{if(e.target.closest('a'))return;const tr=e.target.closest('tr[data-id]');if(!tr)return;const id=tr.dataset.id;DU.open.has(id)?DU.open.delete(id):DU.open.add(id);renderDue()};
 function renderAll(){if(!D)return;renderKpis();try{renderSignals()}catch(e){console.error('signals',e)}renderFlow();renderWall();renderOver();renderBook();renderRates();renderMkt();renderRateTrend()}
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderAll,150)});
 function boot(d){D=d;$('#asof').textContent='기준일 '+d.asof;const c=d.coverage;
  $('#cov').innerHTML=`공모 회사채 ${c.n_bond.toLocaleString()}개 트랜치(${c.bond_first}~), 메자닌 ${c.n_mezz.toLocaleString()}건(${c.mezz_first}~). 2019년 이전 발행분 중 아직 만기가 남은 장기물은 만기벽에서 빠져 있을 수 있음.`;
- setRanges();rtControls();renderAll();renderDeals();renderBonds();renderLeague()}
+ setRanges();rtControls();renderAll();try{renderDue()}catch(e){console.error('due',e)}renderDeals();renderBonds();renderLeague()}
 if(window.__DATA__)boot(window.__DATA__);else fetch('data.json').then(r=>r.json()).then(boot);
 </script>
 </body>

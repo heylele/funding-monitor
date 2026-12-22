@@ -47,6 +47,11 @@ jobs:
       - name: 주가 (메자닌 전환가 비교, 선택)
         env: { DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}" }
         run: python collectors/price_collect.py || true
+      - name: 만기 도래 기업 재무·공시 (유동성 점검)
+        env: { DART_API_KEY: "${{ secrets.DART_API_KEY }}" }
+        run: python collectors/dart_health.py
+        timeout-minutes: 60
+        continue-on-error: true
       - name: Build
         run: python build.py
       - name: Commit
