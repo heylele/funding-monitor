@@ -24,6 +24,39 @@ def norm(s):
     return s.upper()
 
 
+# ---- 발행사명 → DART 고유번호: 예탁원은 "에스케이하이닉스", DART는 "SK하이닉스"처럼 표기가 다르다
+_ABC = dict(A="에이", B="비", C="씨", D="디", E="이", F="에프", G="지", H="에이치", I="아이", J="제이", K="케이", L="엘", M="엠", N="엔", O="오", P="피", Q="큐", R="알",
+            S="에스", T="티", U="유", V="브이", W="더블유", X="엑스", Y="와이", Z="제트")
+
+
+def hangul(s): return re.sub(r"[A-Z]", lambda m: _ABC[m[0]], norm(re.sub(r"\((구|신설).*?\)", "", s or "")))
+
+
+# 글자 규칙으로 안 잡히는 이름 → DART 고유번호
+ALIAS = {"삼성물산(구제일모직)": "00149655", "삼성물산": "00149655", "한국항공우주산업": "00309503", "코오롱인더스트리": "00795135", "아이파크현대산업개발": "01310269",
+         "HDC현대산업개발": "01310269", "동원에프앤비": "00340917", "인베니": "00105101", "무림피앤피": "00119007", "예스이십사": "00362858", "에이치엘디앤아이한라": "00161116"}
+
+
+class Names(dict):
+    """이름이 그대로 없으면 영문을 한글로 풀어 비교하고, 후보가 하나(또는 상장사가 하나)일 때만 인정"""
+    def __init__(self, by_name, by_code):
+        super().__init__(by_name); self._h = {}
+        for k, c in by_name.items(): self._h.setdefault(hangul(k), set()).add(c)
+        self._bc = by_code
+
+    def get(self, k, default=None):
+        if k in ALIAS: return ALIAS[k]
+        if k in self:
+            c = self[k]
+            if self._bc.get(c, ["", ""])[1]: return c
+            li = [x for x in self._h.get(hangul(k), ()) if self._bc.get(x, ["", ""])[1]]   # 같은 이름의 옛 비상장 법인 대신 상장사
+            return li[0] if len(li) == 1 else c
+        if not k: return default
+        c = self._h.get(hangul(k), ())
+        if len(c) > 1: c = [x for x in c if self._bc.get(x, ["", ""])[1]]
+        return next(iter(c)) if len(c) == 1 else default
+
+
 def add_months(d, n):
     y, m = divmod(d.month - 1 + n, 12)
     y += d.year; m += 1

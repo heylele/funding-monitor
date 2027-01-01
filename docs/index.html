@@ -35,6 +35,8 @@ th{color:var(--t2);font-weight:550;position:sticky;top:0;background:var(--surfac
 .tbl{max-height:560px;overflow:auto}td.nw{white-space:nowrap}
 .b{display:inline-block;font-size:11px;padding:1px 6px;border-radius:5px;margin:1px 3px 1px 0;white-space:nowrap}
 .b.red{background:var(--redbg);color:var(--red)}.b.amber{background:var(--amberbg);color:var(--amber)}.b.gray{background:var(--graybg);color:var(--t2)}
+#cdBody table{min-width:1040px}
+.b.gr{background:var(--bluebg,rgba(42,120,214,.14));color:var(--t1);font-weight:700}
 a{color:var(--s1)}.note{font-size:12px;color:var(--t2);margin-top:8px}
 .signals{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
 .drill{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}.drill h3{font-size:14px;margin:0}.drill .x{float:right;cursor:pointer;color:var(--t2);border:0;background:none;font-size:18px;line-height:1}
@@ -55,6 +57,14 @@ details.guide summary{cursor:pointer;font-weight:650;font-size:14px}details.guid
 .tl .m{color:var(--t1)}.tl .w{color:var(--t2)}.tl .w b{color:var(--t2)}
 .verdict{font-size:13.5px;padding:8px 12px;border-radius:10px;background:var(--bg);margin-top:10px;line-height:1.6}
 .chip{display:inline-block;font-size:12px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;margin:6px 4px 0 0;cursor:pointer;color:var(--t2);background:var(--surface)}.chip.on{background:var(--t1);color:var(--surface);border-color:var(--t1)}
+.fold>h2{cursor:pointer;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0}.fold>h2::before{content:"▾";color:var(--t3);font-size:12px;width:12px}.fold.shut>h2::before{content:"▸"}
+.fold.shut>*:not(h2){display:none!important}.fold.shut{padding:12px 16px;margin-bottom:8px}.fold>h2:focus-visible{outline:2px solid var(--s1);outline-offset:3px;border-radius:4px}
+.bghead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:26px 0 10px}.bghead button,.btn{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--t2);padding:4px 11px;cursor:pointer}
+.nw7 li{margin:5px 0;line-height:1.55}.nw7{margin:8px 0 0;padding-left:18px}.nw7 b{font-weight:650}
+.sc{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:2px 6px;font-variant-numeric:tabular-nums}
+.cond{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0 8px;font-size:12.5px;color:var(--t2)}
+.cond input[type=number]{width:72px;font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--t1);text-align:right}
+.cond label{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
 .sig{border-left:3px solid var(--line);padding:4px 10px;font-size:13px}.sig b{display:block;font-size:12px;color:var(--t2);font-weight:550}
 </style>
 </head>
@@ -65,9 +75,43 @@ details.guide summary{cursor:pointer;font-weight:650;font-size:14px}details.guid
   <div class="sub">공모 회사채 · 메자닌(CB/BW/EB, 상장·비상장) 발행 총량 · 만기벽 · 금리 — <span id="asof"></span></div></div>
   <div class="seg" id="theme"><button data-t="">자동</button><button data-t="light">라이트</button><button data-t="dark">다크</button></div>
 </header>
-<nav><a href="#flow">발행 총량</a><a href="#wall">만기벽</a><a href="#due" style="color:var(--red);border-color:var(--red)">만기 도래 위험</a><a href="#over">오버행</a><a href="#rates">금리·스프레드</a><a href="#issrate">발행금리 추이</a><a href="#demand">수요 강도</a><a href="#market">전체시장(분기)</a><a href="#deals">메자닌 딜·특이점</a><a href="#bondlist">공모채 리스트</a><a href="#league">리그테이블</a><a href="#src">출처·커버리지</a></nav>
+<nav><a href="#today">새로 나온 것</a><a href="#radar">니치 레이더</a><a href="#cand">후보 기업</a><a href="#sigs">시그널</a><a href="#flow">발행 총량</a><a href="#wall">만기벽</a><a href="#due" style="color:var(--red);border-color:var(--red)">만기 도래 위험</a><a href="#over">오버행</a><a href="#rates">금리·스프레드</a><a href="#issrate">발행금리 추이</a><a href="#demand">수요 강도</a><a href="#market">전체시장(분기)</a><a href="#deals">메자닌 딜·특이점</a><a href="#bondlist">공모채 리스트</a><a href="#league">리그테이블</a><a href="#src">출처·커버리지</a></nav>
 
-<details class="guide" id="guide" open>
+<section class="card" id="today">
+  <div class="row" style="margin:0;justify-content:space-between"><h2>새로 나온 것 <span class="basis-tag" id="tdTag"></span></h2><div class="seg" id="tdR"><button data-v="1" class="on">최근 공시일</button><button data-v="7">최근 7일</button></div></div>
+  <ul class="nw7" id="tdList"></ul>
+</section>
+
+<section class="card" id="radar">
+  <h2>니치 레이더 — 수요는 있는데 공급이 빈 구간</h2>
+  <div class="row" style="justify-content:space-between;margin:2px 0"><span class="sub">세 점수(0~100)의 단순 평균 · 진할수록 높음 · <b>행을 누르면 최근 12개월 발행 리스트</b></span><label class="sub"><input type="checkbox" id="rdHi"> AA·AAA 구간도 보기</label></div>
+  <div class="tbl" style="max-height:none"><table id="rdTbl"><thead><tr><th>구간</th><th class="n">종합</th><th class="n">차환 압력</th><th class="n">공급 공백</th><th class="n">보상</th><th class="n">최근 1년 발행</th><th class="n">전년비</th><th class="n">1년 내 만기·풋</th><th class="n">금리 중앙값</th><th class="n">스프레드(전년)</th><th class="n">경쟁률(전년)</th><th>읽는 법</th></tr></thead><tbody></tbody></table></div>
+  <div id="rdDrill"></div>
+  <details class="note"><summary style="cursor:pointer">점수 계산법과 한계</summary>
+  <b>차환 압력</b> = 앞으로 1년 만기·풋 ÷ 최근 1년 발행 (0.4배 이하 0점, 1.2배 이상 100점). 메자닌은 예탁원 잔액 기준이며 현재가가 전환가 이상인 물량은 전환될 것으로 보고 뺍니다.<br>
+  <b>공급 공백</b> = 발행액 전년비(+20% 이상 0점, −60% 이하 100점). 공모채는 수요예측 경쟁률이 과거보다 낮은 정도를 절반 반영합니다.<br>
+  <b>보상</b> = 스프레드 중앙값이 같은 구간의 과거(최대 5년)에서 몇 % 지점인지. 공모채·사모채는 비슷한 만기 국고 대비, 메자닌은 만기보장수익률 − 회사채 AA- 3년입니다.<br>
+  발행이 줄어든 이유가 자금 공백인지, 발행할 필요가 없어서인지는 이 점수로 구분되지 않습니다. <b>은행 대출은 집계에 없습니다.</b> '표본 적음'은 순위에서 뒤로 뺐습니다. 사모채에서는 P-CBO 기초자산과 금융사를 제외했습니다.</details>
+</section>
+
+<section class="card" id="cand">
+  <div class="row" style="margin:0;justify-content:space-between"><h2>후보 기업</h2><div class="seg" id="cdTab"><button data-v="c" class="on">선제 접촉 (3~12개월 안 만기·풋)</button><button data-v="d">최근 1년 딜</button></div></div>
+  <div class="cond" id="cdCond">
+    <b style="color:var(--t1)">내 조건</b>
+    <label><span id="cSzL">규모</span> <input type="number" id="cMin" min="0" step="10"> ~ <input type="number" id="cMax" min="0" step="50">억</label>
+    <label>수익률 <input type="number" id="cY" min="0" max="30" step="0.5">% 이상</label>
+    <label>실질 만기 <input type="number" id="cT" min="0" max="30" step="0.5">년 이내</label>
+    <label><input type="checkbox" id="cIG"> AA- 이상 제외</label>
+    <label><input type="checkbox" id="cRed"> 중대 특이점 제외</label>
+    <label>제외 업종 <select id="cInd"></select></label><span id="cIndX"></span>
+    <button class="btn" id="cReset">기본값</button>
+  </div>
+  <div id="cdBody"></div>
+  <div class="note" id="cdNote"></div>
+</section>
+
+<div class="bghead"><h2>시장 배경</h2><div><button id="fAll">모두 펼치기</button></div></div>
+<details class="guide" id="guide">
   <summary>데이터 기준 안내 — "공모 상세(DART)"와 "전체 채권시장(예탁원)"은 무엇이 다른가</summary>
   <table>
     <thead><tr><th></th><th>공모 상세 (DART)</th><th>전체 채권시장 (예탁원)</th></tr></thead>
@@ -84,7 +128,7 @@ details.guide summary{cursor:pointer;font-weight:650;font-size:14px}details.guid
 </details>
 
 <div class="kpis" id="kpis"></div>
-<div class="card"><h2>이번 주 시그널 — 신호등 요약</h2><div class="sub">섹션별 핵심 지표를 과거 5년·전년 동기와 비교해 자동 판정 · "5년 중 상위 X%" = 과거 5년 중 지금보다 높았던 기간이 X%(작을수록 이례적으로 높음) · <span style="color:var(--good)">● 양호</span> <span style="color:var(--warn)">▲ 주의</span> <span style="color:var(--bad)">■ 경계</span> · 판정 기준은 각 카드 아래 설명, 투자 판단의 보조 지표</div>
+<div class="card" id="sigs"><h2>이번 주 시그널 — 신호등 요약</h2><div class="sub">섹션별 핵심 지표를 과거 5년·전년 동기와 비교해 자동 판정 · "5년 중 상위 X%" = 과거 5년 중 지금보다 높았던 기간이 X%(작을수록 이례적으로 높음) · <span style="color:var(--good)">● 양호</span> <span style="color:var(--warn)">▲ 주의</span> <span style="color:var(--bad)">■ 경계</span> · 판정 기준은 각 카드 아래 설명, 투자 판단의 보조 지표</div>
 <div class="tl" id="tl-top"></div><div class="verdict" id="verdict"></div></div>
 
 <section class="card" id="flow">
@@ -136,7 +180,7 @@ details.guide summary{cursor:pointer;font-weight:650;font-size:14px}details.guid
     <label class="sub"><input type="checkbox" id="dueBal"> 잔액 확인분만</label>
     <input type="search" id="dueQ" placeholder="회사 검색"><span class="sub" id="dueCount"></span>
   </div>
-  <div class="tbl" style="max-height:640px"><table id="dueTbl"><thead><tr><th>회사</th><th>시장·등급</th><th>도래 내역</th><th class="n">도래 합계(억)</th><th class="n">현금성(억)</th><th class="n">현금/도래</th><th class="n">유동비율</th><th class="n">부채비율</th><th class="n">영업이익(억)</th><th>위험</th><th>사유</th></tr></thead><tbody></tbody></table></div>
+  <div class="tbl" style="max-height:640px"><table id="dueTbl"><thead><tr><th>회사·등급</th><th>시장</th><th>도래 내역</th><th class="n">도래 합계(억)</th><th class="n">현금성(억)</th><th class="n">현금/도래</th><th class="n">유동비율</th><th class="n">부채비율</th><th class="n">영업이익(억)</th><th>위험</th><th>사유</th></tr></thead><tbody></tbody></table></div>
   <div class="note" id="dueNote"></div>
 </section>
 
@@ -228,6 +272,8 @@ details.guide summary{cursor:pointer;font-weight:650;font-size:14px}details.guid
 
 <section class="card" id="bondlist">
   <h2>최근 공모 회사채 (트랜치별)</h2>
+  <div class="how"><b>무엇</b> 공모채 트랜치별 조건. <b>체크</b> ① 같은 등급·만기 대비 국고 스프레드가 높은 건 = 시장이 더 위험하게 본 발행사 ② 민평 대비 +면 수요예측 부진 ③ 대표주관사 쏠림은 딜 소싱 채널 파악에 활용.</div>
+  <div class="sub" style="margin-top:6px;font-weight:600;color:var(--t1)">현재 신호</div><div class="tl" id="tl-bondlist"></div>
   <div class="row"><select id="bCat"><option value="">전체 구분</option><option>선순위(일반)</option><option>선순위(금융사)</option><option>자본성(신종·코코·후순위)</option><option>공모 CP</option></select><input type="search" id="bQ" placeholder="발행사·주관사 검색"><span class="sub" id="bCount"></span></div>
   <div class="tbl" style="max-height:420px"><table id="bondTbl"><thead><tr><th>납입일</th><th>발행사</th><th>구분</th><th>회차</th><th class="n">금액(억)</th><th class="n">발행금리</th><th>등급</th><th class="n">국고 대비</th><th class="n">민평 대비</th><th class="n">경쟁률</th><th class="n">증액</th><th>만기</th><th>대표주관사</th></tr></thead><tbody></tbody></table></div>
 </section>
@@ -236,8 +282,6 @@ details.guide summary{cursor:pointer;font-weight:650;font-size:14px}details.guid
   <h2>리그테이블 — 최근 12개월</h2><div class="sub">공모 회사채 인수금액 기준(대표·인수 합산, CP 제외) · 메자닌 배정 대상자 기준(사모, 원문 파싱) · '(신탁·펀드)'는 증권사가 펀드의 신탁업자로 이름을 올린 경우</div>
   <div class="how"><b>무엇</b> 최근 12개월 인수 실적 순위. <b>체크</b> ① 공모채는 주관 경쟁력과 딜 소싱 채널 ② 메자닌은 어느 운용사·조합이 시장을 주도하나 — 특정 인수자 집중은 해당 하우스의 조건 협상력·리스크 쏠림 신호.</div>
   <div class="sub" style="margin-top:6px;font-weight:600;color:var(--t1)">현재 신호</div><div class="tl" id="tl-league"></div>
-  <div class="sub" style="margin-top:6px;font-weight:600;color:var(--t1)">현재 신호</div><div class="tl" id="tl-bondlist"></div>
-  <div class="how"><b>무엇</b> 공모채 트랜치별 조건. <b>체크</b> ① 같은 등급·만기 대비 국고 스프레드가 높은 건 = 시장이 더 위험하게 본 발행사 ② 민평 대비 +면 수요예측 부진 ③ 대표주관사 쏠림은 딜 소싱 채널 파악에 활용.</div>
   <div class="grid2" style="margin-top:8px"><div><table id="lgBond"></table></div><div><table id="lgMezz"></table></div></div>
 </section>
 
@@ -482,6 +526,7 @@ function renderWall(){const g=ST.wall,m={};const now=D.asof.slice(0,7);const ks=
  stacked($('#wallChart'),labels,WS,{h:300,onClick:async i=>{const keys=WS.filter(s=>!s.off).flatMap(s=>s.k);if(ks)await ksdList();const gg=g==='M'?'M':g==='Q'?'Q':'Y';drill($('#wallDrill'),`${periodName(gg,labels[i])} 만기 도래 리스트`,drillItems(d=>d>D.asof&&keyOf[gg](d)===labels[i],keys,true),true)},yf:v=>v>=10000?fmt(v/10000,1)+'조':fmt(v),xf:l=>g==='M'?l.slice(2).replace('-','.'):l});
  }
 const OV={ev:'conv_in',h:6,sort:'d'};
+function isLow(x){return x.zone==='하한 아래'||x.zone==='전환가 70% 미만'}
 function renderOver(){const now=D.asof.slice(0,7);const ol=fill('M',now,(+now.slice(0,4)+2)+now.slice(4));
  const top=(key,l)=>D.over_deals.filter(x=>(key==='conv'?x.conv_in&&x.cls!=='비상장':x.put_in)&&(x[key]||'').slice(0,7)===l).sort((a,b)=>b.amt-a.amt).slice(0,5);
  const mk=(el,key,src,c,nm)=>{const om={};src.forEach(r=>om[r.m]=r.amt);const mxv=Math.max(0,...ol.map(l=>om[l]||0));stacked(el,ol,[{n:nm,c,v:ol.map(l=>om[l]||0)}],{h:200,labels:true,lf:v=>mxv>=10000?(v/10000).toFixed(1):fmt(v),yf:v=>mxv>=10000?fmt(v/10000,1)+'조':fmt(v)+'억',xf:l=>l.slice(2).replace('-','.'),
@@ -493,7 +538,7 @@ function renderOver(){const now=D.asof.slice(0,7);const ol=fill('M',now,(+now.sl
  $('#overKpis').innerHTML=[['6개월 내 전환 개시(상장)',jo(cv.reduce((a,x)=>a+x.amt,0)),`${cv.length}건 · 희석 10%↑ ${big.length}건`],
   ['그중 현재가 ≥ 전환가',D.price_asof?jo(itm.reduce((a,x)=>a+x.amt,0)):'주가 연동 전',D.price_asof?`${itm.length}건 — 실제 전환(주식 출회) 가능성 높음`:'주식시세 API 신청 후 표시'],
   ['6개월 내 풋 개시',jo(pt.reduce((a,x)=>a+x.amt,0)),`${pt.length}건 — 상환·차환 수요`],
-  ['그중 현재가 < 리픽싱 하한',D.price_asof?jo(pt.filter(x=>x.zone==='하한 아래').reduce((a,x)=>a+x.amt,0)):'-',D.price_asof?'풋 행사 가능성 높음(상장사)':'']]
+  ['그중 주가가 크게 낮음',D.price_asof?jo(pt.filter(isLow).reduce((a,x)=>a+x.amt,0)):'-',D.price_asof?'리픽싱 하한(없으면 전환가 70%) 미만 — 풋 가능성 높음':'']]
   .map(([l,v,d])=>`<div class="kpi"><div class="l">${l}</div><div class="v" style="font-size:19px">${v}</div><div class="d">${d}</div></div>`).join('');
  const eh=dloc(D.asof);eh.setMonth(eh.getMonth()+OV.h);const ehs=ymd(eh);
  let rows=D.over_deals.filter(x=>{const c=x.conv_in&&x.conv<=ehs&&x.cls!=='비상장',p=x.put_in&&x.put<=ehs;
@@ -501,14 +546,14 @@ function renderOver(){const now=D.asof.slice(0,7);const ol=fill('M',now,(+now.sl
  const dkey=x=>OV.ev==='put_in'?x.put:OV.ev==='conv_open'?x.conv:([x.conv_in?x.conv:null,x.put_in?x.put:null].filter(Boolean).sort()[0]||'');
  rows=rows.slice().sort(OV.sort==='d'?(a,b)=>dkey(a)<dkey(b)?-1:1:OV.sort==='gap'?(a,b)=>(b.gap??-999)-(a.gap??-999):(a,b)=>(b[OV.sort]||0)-(a[OV.sort]||0));
  $('#ovCount').textContent=`${rows.length}건 · ${jo(rows.reduce((a,x)=>a+x.amt,0))}`;
- const zb=x=>x.gap==null?'<span class="sub">-</span>':`<span class="b ${x.zone==='내가격'?'red':x.zone==='하한 아래'?'gray':'amber'}">${x.gap>0?'+':''}${fmt(x.gap,0)}% ${x.zone==='내가격'?'내가격':x.zone==='하한 아래'?'하한 아래':'리픽싱 구간'}</span>`;
+ const zb=x=>x.gap==null?'<span class="sub">-</span>':`<span class="b ${x.zone==='내가격'?'red':isLow(x)?'gray':'amber'}">${x.gap>0?'+':''}${fmt(x.gap,0)}% ${x.zone}</span>`;
  const dd=(d,on)=>d?`<span style="${on?'font-weight:650':'color:var(--t3)'}">${d}</span>`:'<span class="sub">-</span>';
  $('#ovTbl tbody').innerHTML=rows.slice(0,500).map(x=>`<tr><td style="min-width:90px"><a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${x.rcept}" target="_blank" rel="noopener">${x.corp}</a></td><td class="nw">${x.cls}</td><td class="nw">${x.type}${x.tm?' '+x.tm+'회':''}</td><td class="n">${fmt(x.amt,0)}</td>
   <td class="nw">${dd(x.conv,x.conv_in)}</td><td class="nw">${dd(x.put,x.put_in)}</td><td class="n">${fmt(x.px)}</td><td class="n">${x.floor?fmt(x.floor):'-'}</td><td class="n">${x.cur?fmt(x.cur):'-'}</td><td class="n nw">${zb(x)}</td>
   <td class="n">${x.ratio!=null?`<span class="${x.ratio>=10?'b red':''}">${fmt(x.ratio,1)}</span>`:'-'}</td><td class="n">${x.call?fmt(x.call,0):'-'}</td><td class="sub" style="font-size:12px">${x.inv||'-'}</td></tr>`).join('');
  $('#ovNote').innerHTML=`한 딜이 <b>전환 개시</b>와 <b>풋 개시</b> 두 날짜를 모두 가지는 게 일반적입니다(보통 발행 1년 후 전환 가능, 1~2년 후 풋 가능). 위 두 차트는 같은 딜을 각자의 날짜에 한 번씩 셉니다. 굵은 날짜 = 선택한 기간 안에 오는 이벤트.
   <br><b>리픽싱 하한</b>: 주가가 내려가면 전환가를 낮춰 주는(리픽싱) 조항의 최저 한도. 보통 최초 전환가의 70%. <b>현재가/전환가</b>: +면 내가격(전환해서 주식으로 팔 유인 → 물량 출회), 하한 아래면 전환 유인이 없어 풋(원금 상환 요구) 가능성이 커짐.
-  ${D.price_asof?`현재가 기준일 ${D.price_asof.slice(0,4)}-${D.price_asof.slice(4,6)}-${D.price_asof.slice(6)}.`:'<b>현재가는 공공데이터포털 "금융위원회_주식시세정보" 활용신청 후 자동 표시됩니다.</b>'} 전환·상환으로 이미 소멸한 잔액은 반영되지 않음.`}
+  ${D.price_asof?`현재가 기준일 ${D.price_asof.slice(0,4)}-${D.price_asof.slice(4,6)}-${D.price_asof.slice(6)}.`:'<b>현재가는 공공데이터포털 "금융위원회_주식시세정보" 활용신청 후 자동 표시됩니다.</b>'} 전환가는 발행 당시 값이라 이후 리픽싱·주식병합·감자·무상증자는 반영되지 않음(괴리가 아주 크면 공시 확인). 전환·상환으로 이미 소멸한 잔액은 반영되지 않음.`}
 ['ovEv','ovH','ovSort'].forEach(id=>{document.getElementById(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;mark('#'+id,b);const v=b.dataset.v;if(id==='ovEv')OV.ev=v;if(id==='ovH')OV.h=+v;if(id==='ovSort')OV.sort=v;renderOver()}});
 $('#wallGran').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.wall=b.dataset.g;mark('#wallGran',b);renderWall()};
 
@@ -579,12 +624,12 @@ function computeSignals(){
  const e6=addM(A,6),cv=D.over_deals.filter(x=>x.conv_in&&x.conv<=e6&&x.cls!=='비상장'),pt=D.over_deals.filter(x=>x.put_in&&x.put<=e6);
  const cvA=cv.reduce((a,x)=>a+x.amt,0),ptA=pt.reduce((a,x)=>a+x.amt,0);
  const iss12=sr(addM(A,-12),A,['CB_L','BW_L']);const cvR=iss12?cvA/(iss12/2):null;
- const isz=sr(addM(A,-12),A,MZ);const hasPx=!!D.price_asof,itm=cv.filter(x=>x.zone==='내가격'),low=pt.filter(x=>x.zone==='하한 아래'),big=cv.filter(x=>(x.ratio||0)>=10);
+ const isz=sr(addM(A,-12),A,MZ);const hasPx=!!D.price_asof,itm=cv.filter(x=>x.zone==='내가격'),low=pt.filter(isLow),big=cv.filter(x=>(x.ratio||0)>=10);
  S.over=[
-  {t:'6개월 내 전환 개시 (상장)',v:`${jo(cvA)} · ${cv.length}건 (최근 6개월 발행의 ${cvR?fmt(cvR,1):'-'}배)`,l:cvR==null?'n':cvR>1.3?'r':cvR>0.9?'a':'g',m:cvR>1.3?'전환 가능 물량이 평소보다 많음 — 해당 종목군 주가 부담':'평소 수준의 전환 물량',w:'희석 10%↑ 딜 '+big.length+'건은 개별 종목 단위로 확인'},
-  {t:'내가격 비중 (전환 유인)',v:hasPx?`${cv.length?fmt(itm.length/cv.length*100,0):0}% · ${jo(itm.reduce((a,x)=>a+x.amt,0))}`:'주가 연동 전',l:!hasPx?'n':itm.length/Math.max(cv.length,1)>0.4?'r':itm.length/Math.max(cv.length,1)>0.2?'a':'g',m:!hasPx?'주식시세 API 신청 후 판정':itm.length/Math.max(cv.length,1)>0.4?'전환해서 팔 유인이 큰 물량이 많음 — 매물 출회 가능성 높음':'전환 유인이 큰 물량은 제한적',w:'내가격 + 희석 큰 종목은 전환 개시일 전후 주가 변동성 주의'},
+  {t:'6개월 내 전환 개시 (상장)',v:`${jo(cvA)} · ${cv.length}건 (최근 6개월 발행의 ${cvR?fmt(cvR,1):'-'}배)`,l:cvR==null?'n':cvR>1.3?'r':cvR>0.9?'a':'g',m:cvR>1.3?'전환 가능 물량이 평소보다 많음 — 해당 종목군 주가 부담':cvR>0.9?'전환 가능 물량이 다소 많은 편':'평소 수준의 전환 물량',w:'희석 10%↑ 딜 '+big.length+'건은 개별 종목 단위로 확인'},
+  {t:'내가격 비중 (전환 유인)',v:hasPx?`${cv.length?fmt(itm.length/cv.length*100,0):0}% · ${jo(itm.reduce((a,x)=>a+x.amt,0))}`:'주가 연동 전',l:!hasPx?'n':itm.length/Math.max(cv.length,1)>0.4?'r':itm.length/Math.max(cv.length,1)>0.2?'a':'g',m:!hasPx?'주식시세 API 신청 후 판정':itm.length/Math.max(cv.length,1)>0.4?'전환해서 팔 유인이 큰 물량이 많음 — 매물 출회 가능성 높음':itm.length/Math.max(cv.length,1)>0.2?'전환 유인이 있는 물량이 적지 않음':'전환 유인이 큰 물량은 제한적',w:'내가격 + 희석 큰 종목은 전환 개시일 전후 주가 변동성 주의'},
   {t:'6개월 내 풋 개시',v:`${jo(ptA)} · ${pt.length}건 (최근 1년 메자닌 발행의 ${isz?fmt(ptA/isz*100,0):'-'}%)`,l:!isz?'n':ptA/isz>0.45?'r':ptA/isz>0.25?'a':'g',m:ptA/isz>0.45?'상환 요구 가능 물량이 큼 — 발행사 현금·차환 여력 점검 필요':ptA/isz>0.25?'풋 물량이 적지 않음 — 주가 약세 종목 위주 점검':'풋 물량 보통 수준',w:'풋 대응으로 새 메자닌을 발행하는 "돌려막기" 여부 확인'},
-  {t:'풋 위험 (현재가 < 리픽싱 하한)',v:hasPx?`${jo(low.reduce((a,x)=>a+x.amt,0))} · ${low.length}건`:'주가 연동 전',l:!hasPx?'n':low.length>20?'r':low.length>8?'a':'g',m:!hasPx?'주식시세 API 신청 후 판정':'주가가 하한 아래면 전환 유인이 없어 풋 행사 가능성이 높음',w:'해당 발행사 현금성자산·단기차입 확인'}];
+  {t:'풋 위험 (리픽싱 하한 또는 전환가 70% 미만)',v:hasPx?`${jo(low.reduce((a,x)=>a+x.amt,0))} · ${low.length}건`:'주가 연동 전',l:!hasPx?'n':low.length>20?'r':low.length>8?'a':'g',m:!hasPx?'주식시세 API 신청 후 판정':'주가가 하한 아래면 전환 유인이 없어 풋 행사 가능성이 높음',w:'해당 발행사 현금성자산·단기차입 확인'}];
  // ---- 금리·스프레드
  const R5=D.rates.filter(r=>r.d>=addM(A,-60)),last=D.rates[D.rates.length-1]||{},r3=D.rates.find(r=>r.d>=m3)||{};
  const aa=(last.aa3-last.ktb3)*100,bb=(last.bbb3-last.ktb3)*100,diff=(last.bbb3-last.aa3)*100;
@@ -705,7 +750,7 @@ function dueScore(g,items){const f=g.f||{},rs=[];let sc=0;const add=(p,t,c)=>{sc
  const cr=f.ca&&f.cl?f.ca/f.cl:null;if(cr!=null){if(cr<0.5)add(2,`유동비율 ${fmt(cr*100,0)}%`,'red');else if(cr<1)add(1,`유동비율 ${fmt(cr*100,0)}%`,'amber')}
  const dr=f.liab!=null&&f.eq>0?f.liab/f.eq:null;if(dr!=null){if(dr>4)add(2,`부채비율 ${fmt(dr*100,0)}%`,'red');else if(dr>2)add(1,`부채비율 ${fmt(dr*100,0)}%`,'amber')}
  if(f.op!=null&&f.op<0)add(1,'영업적자(누적)','amber');
- const gr=g.grade||'';if(/^(BBB|BB|B|C|D)/.test(gr))add(1,'등급 '+gr,'amber');else if(!gr&&items.some(x=>x.prod==='회사채'&&x.offr==='사모'))add(1,'무등급 사모채','gray');
+ const gr=g.grade||'';if(/^(BBB|BB|B|C|D)/.test(gr))add(1,'등급 '+gr,'amber');else if(!gr&&items.some(x=>x.prod==='회사채'&&x.offr==='사모'))add(1,'현재 공개등급 없는 사모채','gray');
  if(g.refi&&g.refi[0])add(1,`6개월 내 차환성 메자닌 ${g.refi[0]}건`,'amber');
  const ip=items.filter(x=>x.ev==='풋'&&x.cur&&x.px&&(x.cur<(x.floor||x.px*0.7)));if(ip.length)add(1,'주가 < 리픽싱 하한(풋 유력)','amber');
  if(!g.f&&!g.fin)rs.push([g.h_asof?'재무 미제공(DART)':'재무 수집 전','gray']);
@@ -731,8 +776,8 @@ function renderDue(){if(!D.due){$('#due').style.display='none';return}const ms=d
  const pct=(v,bad,warn,inv)=>v==null?'<span class="sub">-</span>':`<span class="${(inv?v>bad:v<bad)?'b red':(inv?v>warn:v<warn)?'b amber':''}">${fmt(v*100,0)}%</span>`;
  $('#dueTbl tbody').innerHTML=rows.slice(0,400).map((r,i)=>{const g=r.g,f=g.f||{};const id=(g.code||g.corp);const op=DU.open.has(id);
   const dart=g.code?`https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&textCrpCik=${g.code}`:null;
-  const main=`<tr data-id="${id}" style="cursor:pointer"><td style="min-width:100px"><b>${g.corp}</b>${dart?` <a href="${dart}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="sub">DART</a>`:''}${f.period?`<div class="sub" style="font-size:11px">${f.period} ${f.basis}</div>`:''}</td>
-   <td class="nw">${g.mk||'-'}${g.fin?' · 금융':''}<div class="sub" style="font-size:11px">${g.grade||'무등급'}</div></td>
+  const main=`<tr data-id="${id}" style="cursor:pointer"><td style="min-width:100px"><b>${g.corp}</b>${grB(g.corp)}${dart?` <a href="${dart}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="sub">DART</a>`:''}${f.period?`<div class="sub" style="font-size:11px">${f.period} ${f.basis}</div>`:''}</td>
+   <td class="nw">${g.mk||'-'}${g.fin?' · 금융':''}</td>
    <td>${r.it.slice(0,op?99:3).map(itl).join('')}${!op&&r.it.length>3?`<div class="sub" style="font-size:11px">외 ${r.it.length-3}건 ▾</div>`:''}</td>
    <td class="n"><b>${fmt(r.due,0)}</b></td><td class="n">${r.cash!=null?fmt(r.cash,0):'-'}</td><td class="n">${pct(r.cov,0.5,1)}</td><td class="n">${pct(r.cr,0.5,1)}</td><td class="n">${pct(r.dr,4,2,true)}</td>
    <td class="n">${f.op!=null?`<span style="${f.op<0?'color:var(--red)':''}">${fmt(f.op,0)}</span>`:'-'}</td><td class="nw">${lvb(r.lvl)}<div class="sub" style="font-size:11px">${r.sc}점</div></td>
@@ -750,11 +795,107 @@ function renderDue(){if(!D.due){$('#due').style.display='none';return}const ms=d
  if(id==='dueM')DU.m=+v;if(id==='dueP')DU.p=v;if(id==='dueR')DU.r=+v;if(id==='dueS')DU.s=v;if(id!=='dueM')mark('#'+id,b);renderDue()}});
 ['#dueFin','#dueBal'].forEach(s=>$(s).onchange=renderDue);$('#dueQ').oninput=renderDue;
 document.getElementById('dueTbl').onclick=e=>{if(e.target.closest('a'))return;const tr=e.target.closest('tr[data-id]');if(!tr)return;const id=tr.dataset.id;DU.open.has(id)?DU.open.delete(id):DU.open.add(id);renderDue()};
-function renderAll(){if(!D)return;renderKpis();try{renderSignals()}catch(e){console.error('signals',e)}renderFlow();renderWall();renderOver();renderBook();renderRates();renderMkt();renderRateTrend()}
+// ================= 니치 레이더 · 후보 기업 · 새로 나온 것 =================
+const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dartL=(r,t)=>r?`<a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${r}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(t)}</a>`:esc(t);
+const CDEF={min:50,max:300,y:6,t:3,ig:true,red:true,ind:['금융·지주','부동산']};
+let CD={...CDEF,ind:[...CDEF.ind]};try{const v=JSON.parse(localStorage.getItem('fm-cond')||'null');if(v)CD={...CD,...v}}catch(e){}
+const CU={tab:'c',tier:'우선 접촉',sort:'need',open:new Set(),all:false};
+function aiso(n){return addM(D.asof,n)}
+// ---- 레이더
+function segPub(b){const g=b.gb,t=b.ten;if(b.ck==='bond_cap')return !g?null:(g==='AAA'||g==='AA')?'cap_AA':'cap_A';if(!['bond_gen','bond_fin'].includes(b.ck)||!g||t==null)return null;
+ if(g==='AAA')return 'pub_AAA';if(g==='BBB 이하')return 'pub_BBB';return `pub_${g}_${t<2.2?0:t<4.2?1:2}`}
+function readRow(x){const a=[];if(x.n<5)return `최근 1년 ${x.n}건뿐이라 점수보다 <b>발행이 끊긴 이유</b>를 먼저 확인`;
+ if((x.need??0)>=75)a.push('갚을 물량이 발행보다 많음');const dn=x.chg!=null&&x.chg<=-15,cd=x.comp!=null&&x.comp0!=null&&x.comp<x.comp0*.9;if(dn&&cd)a.push('발행과 경쟁률 모두 하락');else if(dn)a.push('발행 감소');else if(cd)a.push('경쟁률 하락');if(x.chg!=null&&x.chg>=30)a.push('발행 급증, 자금이 몰리는 중');
+ if((x.prem??-1)>=65)a.push('보상이 과거보다 두꺼움');else if(x.prem!=null&&x.prem<=25)a.push('보상은 과거보다 얇음 — 조건 협상 필요');return a.join(' · ')||'뚜렷한 쏠림 없음'}
+function renderRadar(){const N=D.niche;if(!N)return;const dk=getComputedStyle(document.documentElement).colorScheme.includes('dark');
+ const sc=v=>v==null?'<span class="sub">-</span>':`<span class="sc" style="background:color-mix(in srgb,var(--s1) ${Math.round(6+v*(dk?.6:.74))}%,var(--surface));color:var(--t1)">${v}</span>`;
+ const R=N.radar.filter(x=>$('#rdHi').checked||!/^(pub_AA|cap_AA)/.test(x.id)).sort((a,b)=>(a.thin-b.thin)||((b.score??-1)-(a.score??-1)));
+ const pv=(v,p,u)=>v==null?'<span class="sub">-</span>':`${fmt(v,u==='배'?1:0)}${u} <span class="sub">(${p==null?'-':fmt(p,u==='배'?1:0)})</span>`;
+ $('#rdTbl tbody').innerHTML=R.map(x=>{const dl=x.score!=null&&x.score7!=null?x.score-x.score7:0;
+  return `<tr data-id="${x.id}" style="cursor:pointer"><td class="nw"><b>${x.nm}</b>${x.thin?' <span class="b gray">표본 적음</span>':''}<div class="sub" style="font-size:11px">${x.grp} · ${x.n}건</div></td><td class="n nw"><b>${sc(x.score)}</b>${Math.abs(dl)>=3?`<div class="sub" style="font-size:11px">1주 ${dl>0?'+':''}${dl}</div>`:''}</td><td class="n">${sc(x.need)}</td><td class="n">${sc(x.gap)}</td><td class="n">${sc(x.prem)}</td>
+  <td class="n nw">${jo(x.amt)}</td><td class="n nw">${x.chg==null?'-':(x.chg>0?'+':'')+fmt(x.chg)+'%'}</td><td class="n nw">${jo(x.due)}</td><td class="n nw">${x.yld==null?'-':fmt(x.yld,1)+'%'}</td><td class="n nw">${pv(x.spr,x.spr0,'bp')}</td><td class="n nw">${pv(x.comp,x.comp0,'배')}</td><td style="min-width:190px">${readRow(x)}</td></tr>`}).join('')}
+document.getElementById('rdTbl').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const id=tr.dataset.id,x=D.niche.radar.find(r=>r.id===id),lo=aiso(-12);let items;
+ if(id.startsWith('prv'))items=D.niche.prv.filter(r=>r.seg===id).map(r=>({d:r.d,corp:r.corp,cat:'회사채(사모)',tm:r.nm,amt:r.amt,rate:r.r?fmt(r.r,2)+'%':'-',sub:[r.spr!=null?`국고+${r.spr}bp`:null,`${r.ten}년`,r.ind].filter(Boolean).join(' · '),mat:r.mat,who:'',rcept:null,kind:'b'}));
+ else if(id.startsWith('mz'))items=D.deals.filter(r=>r.d>lo&&r.d<=D.asof&&D.niche.seg[r.rcept]===id).map(r=>({d:r.d,corp:r.corp,cat:`${r.type} · ${r.cls}`,tm:r.tm,amt:r.amt,rate:`${fmt(r.cpn,1)} / ${fmt(r.ytm,1)}%`,sub:[D.niche.ind[r.rcept],r.put?`풋 ${r.put}`:null,r.flags.some(f=>f[1]==='red')?'⚠ 중대 특이점':null].filter(Boolean).join(' · '),mat:r.mat,who:r.inv,rcept:r.rcept,kind:'m'}));
+ else items=D.bonds.filter(b=>b.d>lo&&b.d<=D.asof&&segPub(b)===id).map(b=>({d:b.d,corp:b.corp,cat:b.cat,tm:b.tm,amt:b.amt,rate:b.r!=null?fmt(b.r,2)+'%':'-',sub:[b.grade,b.spr!=null?`국고+${b.spr}bp`:null,b.comp!=null?`경쟁률 ${fmt(b.comp,2)}배`:null].filter(Boolean).join(' · '),mat:b.mat,who:b.lead,rcept:b.rcept,kind:'b'}));
+ drill($('#rdDrill'),`${x.nm} — 최근 12개월 발행`,items,false)};
+$('#rdHi').onchange=()=>renderRadar();
+// ---- 조건
+// 회사 등급 배지: 현재 등급은 진하게, 과거 등급은 연월과 함께 흐리게
+function grB(nm){const e=(D.cgr||{})[nm];if(!e)return ' <span class="b gray" style="opacity:.75" title="예탁원·DART에 공개된 무보증 선순위 회사채 등급이 없음">공개등급 없음</span>';return e[2]?` <span class="b gr" title="${e[1]} 기준 무보증 선순위 회사채 등급">${e[0]}</span>`:` <span class="b gray" title="마지막 등급 회사채 기준. 현재 등급이 아닐 수 있음">과거 ${e[0]} (${e[1].slice(2,7).replace('-','.')})</span>`}
+const isHi=g=>/^AA/.test(g||'');
+function effT(d,mat,put){const m=put&&(!mat||put<mat)?put:mat;return m&&d?(dloc(m)-dloc(d))/31557600000:null}
+function dealRows(){const lo=aiso(-12),gp={};D.over_deals.forEach(o=>gp[o.rcept]=o);const I=D.niche.ind;
+ const a=D.deals.filter(x=>x.d>lo&&x.amt).map(x=>{const o=gp[x.rcept]||{};return {d:x.d,corp:x.corp,prod:x.type,mk:x.cls,amt:x.amt,y:x.ytm,t:effT(x.d,x.mat,x.put),mat:x.mat,put:x.put,g:null,ind:I[x.rcept],red:x.flags.filter(f=>f[1]==='red').map(f=>f[0]),amb:x.flags.filter(f=>f[1]==='amber').map(f=>f[0]),who:x.inv,rcept:x.rcept,gap:o.gap,zone:o.zone,tm:x.tm}});
+ D.niche.prv.forEach(x=>a.push({d:x.d,corp:x.corp,prod:'사모채',mk:'-',amt:x.amt,y:x.r,t:x.ten,mat:x.mat,g:null,ind:x.ind,red:[],amb:[],who:'',rcept:null,spr:x.spr,tm:x.nm}));
+ D.bonds.filter(b=>b.d>lo&&b.ck!=='cp'&&b.ck!=='bond_fin').forEach(b=>a.push({d:b.d,corp:b.corp,prod:b.ck==='bond_cap'?'자본성':'공모채',mk:'-',amt:b.amt,y:b.r,t:b.ten,mat:b.mat,g:b.grade,ind:null,red:[],amb:[],who:b.lead?'주관 '+b.lead:'',rcept:b.rcept,spr:b.spr,tm:b.tm}));return a}
+const curG=nm=>{const e=(D.cgr||{})[nm];return e&&e[2]?e[0]:null};
+const fitDeal=x=>x.amt>=CD.min&&(!CD.max||x.amt<=CD.max)&&x.y!=null&&x.y>=CD.y&&(x.t==null||!CD.t||x.t<=CD.t+.05)&&!(CD.ig&&(isHi(x.g)||isHi(curG(x.corp))))&&!(CD.red&&x.red.length)&&!CD.ind.includes(x.ind);
+const fitCon=c=>c.need>=CD.min&&(!CD.max||c.need<=CD.max)&&!(CD.ig&&isHi(c.grade))&&!CD.ind.includes(c.ind);
+function syncCond(){$('#cMin').value=CD.min;$('#cMax').value=CD.max||'';$('#cY').value=CD.y;$('#cT').value=CD.t||'';$('#cIG').checked=CD.ig;$('#cRed').checked=CD.red;
+ const all=[...new Set([...D.niche.contacts.map(c=>c.ind),...Object.values(D.niche.ind),...D.niche.prv.map(p=>p.ind)].filter(Boolean))].sort();
+ $('#cInd').innerHTML='<option value="">선택해서 추가</option>'+all.filter(i=>!CD.ind.includes(i)).map(i=>`<option>${i}</option>`).join('');
+ $('#cIndX').innerHTML=CD.ind.map(i=>`<button class="btn" data-i="${i}" title="제외 해제" style="padding:1px 8px;margin-right:4px">${i} ×</button>`).join('')}
+function saveCond(){try{localStorage.setItem('fm-cond',JSON.stringify(CD))}catch(e){}syncCond();renderCand();renderToday()}
+[['cMin','min'],['cMax','max'],['cY','y'],['cT','t']].forEach(([id,k])=>document.getElementById(id).onchange=e=>{CD[k]=Math.max(0,+e.target.value||0);saveCond()});
+$('#cIG').onchange=e=>{CD.ig=e.target.checked;saveCond()};$('#cRed').onchange=e=>{CD.red=e.target.checked;saveCond()};
+$('#cInd').onchange=e=>{if(e.target.value){CD.ind=[...CD.ind,e.target.value];saveCond()}};$('#cIndX').onclick=e=>{const b=e.target.closest('[data-i]');if(b){CD.ind=CD.ind.filter(x=>x!==b.dataset.i);saveCond()}};
+$('#cReset').onclick=()=>{CD={...CDEF,ind:[...CDEF.ind]};saveCond()};
+// ---- 후보
+const TIERS=['우선 접촉','일반','재무 확인 필요','위험 점검','자금 여유'],TN={'우선 접촉':'큰 부실 신호는 없고 현금이 도래액의 2배 미만인데, 최근 1년 조달이 없었거나 공모에서 사모·메자닌으로 옮겨간 곳','일반':'재무는 버틸 만하지만 다른 조달 창구를 쓰고 있는 곳','재무 확인 필요':'DART 재무가 없어 자료를 직접 받아야 하는 곳','위험 점검':'자본잠식·적자·부실 공시 등이 겹친 곳','자금 여유':'현금이 도래액의 2배 이상인 곳'};
+function renderCand(){if(!D.niche)return;const body=$('#cdBody');$('#cSzL').textContent=CU.tab==='c'?'회사별 갚을 금액':'딜 1건 발행액';document.getElementById('cY').closest('label').style.opacity=document.getElementById('cT').closest('label').style.opacity=document.getElementById('cRed').closest('label').style.opacity=CU.tab==='c'?.4:1;
+ CU.tab==='c'?candCon(body):candDeal(body)}
+function candCon(el){const fit=D.niche.contacts.filter(c=>CU.all||fitCon(c)),nw=new Set(D.niche.new_pri||[]);const cnt=t=>fit.filter(c=>c.tier===t).length;if(!cnt(CU.tier)&&fit.length)CU.tier=TIERS.find(cnt)||CU.tier;
+ let rows=fit.filter(c=>c.tier===CU.tier).sort(CU.sort==='need'?(a,b)=>b.need-a.need:CU.sort==='d'?(a,b)=>a.d0<b.d0?-1:1:(a,b)=>(a.cov??99)-(b.cov??99));
+ el.innerHTML=`<div>${TIERS.map(t=>`<span class="chip ${CU.tier===t?'on':''}" data-t="${t}">${t} ${cnt(t)}</span>`).join('')}</div><div class="sub" style="margin:7px 0">${TN[CU.tier]}</div>
+ <div class="row"><div class="seg" id="cdS">${[['need','금액순'],['d','일자순'],['cov','현금 빠듯한 순']].map(([v,l])=>`<button data-v="${v}" class="${CU.sort===v?'on':''}">${l}</button>`).join('')}</div><label class="sub"><input type="checkbox" id="cdAll" ${CU.all?'checked':''}> 조건 무시하고 전체</label><span class="sub">${rows.length}곳 · ${jo(rows.reduce((a,c)=>a+c.need,0))} · 행을 누르면 상세</span></div>
+ <div class="tbl" style="max-height:620px"><table><thead><tr><th>회사·등급</th><th>시장</th><th>업종</th><th>첫 도래</th><th class="n">도래액(억)</th><th class="n">현금성(억)</th><th class="n">현금/도래</th><th>조달 창구</th><th>상품별 최근 금리</th><th>재무 점검</th></tr></thead><tbody>${rows.slice(0,300).map(c=>{const f=c.f||{},op=CU.open.has(c.k);
+  const pr=Object.entries(c.prods).sort((a,b)=>b[1][0]<a[1][0]?-1:1).map(([p,v])=>`<div class="nw" style="font-size:12px">${p} <b>${fmt(v[2],2)}%</b> <span class="sub">${v[0].slice(2,7).replace('-','.')}</span></div>`).join('');
+  const det=op?`<tr><td colspan="10" style="background:var(--bg);font-size:12px;line-height:1.75"><b>만기·풋</b> ${c.items.map(i=>`${i.d} ${i.prod} ${i.ev} ${fmt(i.amt)}억${i.basis==='발행액'?'(발행액)':''}${i.px?` · 전환가 ${fmt(i.px)}${i.cur?` / 현재가 ${fmt(i.cur)}`:''}`:''}${i.rcept?` ${dartL(i.rcept,'공시')}`:''}`).join('<br>')}${c.nit>c.items.length?`<br>외 ${c.nit-c.items.length}건`:''}
+   ${c.itm?`<br><b>전환 가능성</b> 도래액 중 ${fmt(c.itm)}억은 현재가가 전환가 이상이라 풋 대신 전환될 수 있음`:''}
+   ${f.period?`<br><b>재무</b> ${f.period} ${f.basis}, 억원 · 매출 ${fmt(f.rev)} · 영업이익 ${fmt(f.op)} · 순이익 ${fmt(f.ni)} · 부채 ${fmt(f.liab)} · 자본 ${fmt(f.eq)} · 단기차입 ${fmt(f.stdebt)}`:''}
+   ${c.ev.length?`<br><b>주의 공시</b> ${c.ev.map(e=>e.d+' '+dartL(e.rcept,e.nm)).join(' · ')}`:''}${c.code?`<br><a href="https://dart.fss.or.kr/dsab007/main.do?autoSearch=Y&textCrpCik=${c.code}" target="_blank" rel="noopener">DART 전체 공시</a>`:''}</td></tr>`:'';
+  return `<tr data-k="${esc(c.k)}" style="cursor:pointer"><td style="min-width:100px"><b>${esc(c.corp)}</b>${grB(c.corp)}${nw.has(c.k)?' <span class="b amber">신규</span>':''}</td><td class="nw">${c.mk}</td><td class="nw" style="font-size:12px">${c.ind||'-'}</td><td class="nw">${c.d0}<div class="sub" style="font-size:11px">${c.items[0].prod} ${c.items[0].ev}</div></td>
+  <td class="n"><b>${fmt(c.need)}</b></td><td class="n">${c.cash!=null?fmt(c.cash):'-'}</td><td class="n">${c.cov==null?'-':`<span class="${c.cov<1?'b amber':''}">${fmt(c.cov*100)}%</span>`}</td><td style="font-size:12px">${c.win}</td><td>${pr||'<span class="sub">-</span>'}</td><td>${c.why.map(([t,k])=>`<span class="b ${k}">${esc(t)}</span>`).join('')||(c.f?'<span class="sub">특이사항 없음</span>':'<span class="b gray">재무 미제공</span>')}</td></tr>`+det}).join('')||'<tr><td colspan="10" class="sub">조건에 맞는 기업이 없습니다. 규모를 넓히거나 "조건 무시하고 전체"를 켜 보세요.</td></tr>'}</tbody></table></div>`;
+ $('#cdNote').innerHTML=`${D.niche.from} ~ ${D.niche.to} 사이 일반 회사채 만기와 CB·BW·EB 만기·풋을 기업별로 합친 금액입니다(50억 이상, 금융사·P-CBO 제외). <b>회사별 갚을 금액</b>은 그 회사가 이 기간에 갚거나 풋을 받을 수 있는 채권을 모두 더한 값이며, 매출이나 기업 규모가 아닙니다. 수익률·만기 조건은 '최근 1년 딜'에만 적용됩니다. <b>등급</b>은 무보증 선순위 회사채 기준이고, '공개등급 없음'은 예탁원·DART에 등급 회사채가 없다는 뜻입니다(CP 등급이나 은행 내부등급은 있을 수 있음). <b>은행 대출 만기와 담보 여력은 알 수 없으니</b> 접촉 전에 확인하세요.`;
+ el.querySelectorAll('.chip').forEach(x=>x.onclick=()=>{CU.tier=x.dataset.t;renderCand()});$('#cdS').onclick=e=>{const b=e.target.closest('button');if(b){CU.sort=b.dataset.v;renderCand()}};$('#cdAll').onchange=e=>{CU.all=e.target.checked;renderCand()};
+ el.querySelector('tbody').onclick=e=>{if(e.target.closest('a'))return;const tr=e.target.closest('tr[data-k]');if(!tr)return;const k=tr.dataset.k;CU.open.has(k)?CU.open.delete(k):CU.open.add(k);renderCand()}}
+function candDeal(el){const all=dealRows(),rows=(CU.all?all:all.filter(fitDeal)).sort((a,b)=>a.d<b.d?1:-1);
+ el.innerHTML=`<div class="row"><label class="sub"><input type="checkbox" id="cdAll" ${CU.all?'checked':''}> 조건 무시하고 전체</label><span class="sub">전체 ${fmt(all.length)}건 중 <b>${fmt(rows.length)}건</b> · ${jo(rows.reduce((a,x)=>a+x.amt,0))}${rows.length>400?' · 최근 400건 표시':''}</span></div>
+ <div class="tbl" style="max-height:620px"><table><thead><tr><th>납입일</th><th>회사</th><th>상품</th><th>업종</th><th class="n">금액(억)</th><th class="n">수익률</th><th class="n">실질 만기</th><th class="n">현재가/전환가</th><th>인수자·주관사</th><th>특이점</th></tr></thead><tbody>${rows.slice(0,400).map(x=>`<tr><td class="nw">${x.d}${x.d>D.asof?'<div class="b amber">납입 전</div>':''}</td><td style="min-width:90px">${dartL(x.rcept,x.corp)}${grB(x.corp)}<div class="sub" style="font-size:11px">${esc(x.tm||'')}${/^\d+$/.test(x.tm||'')?'회':''}</div></td><td class="nw">${x.prod}<div class="sub" style="font-size:11px">${x.g?'발행 '+x.g:x.mk!=='-'?x.mk:''}</div></td><td class="nw" style="font-size:12px">${x.ind||'-'}</td><td class="n">${fmt(x.amt)}</td><td class="n"><b>${x.y!=null?fmt(x.y,2)+'%':'-'}</b>${x.spr!=null?`<div class="sub nw" style="font-size:11px">국고+${x.spr}bp</div>`:''}</td><td class="n nw">${x.t!=null?fmt(x.t,1)+'년':'-'}${x.put?'<div class="sub" style="font-size:11px">풋 기준</div>':''}</td><td class="n nw">${x.gap!=null?`<span class="b ${x.zone==='내가격'?'red':isLow(x)?'gray':'amber'}">${x.gap>0?'+':''}${fmt(x.gap)}%</span>`:'-'}</td><td style="font-size:12px">${esc(x.who)||'-'}</td><td>${x.red.map(f=>`<span class="b red">${esc(f)}</span>`).join('')}${x.amb.slice(0,3).map(f=>`<span class="b amber">${esc(f)}</span>`).join('')}</td></tr>`).join('')||'<tr><td colspan="10" class="sub">조건에 맞는 딜이 없습니다.</td></tr>'}</tbody></table></div>`;
+ $('#cdNote').innerHTML='<b>딜 1건 발행액</b>은 한 번에 발행한 금액입니다. 회사 옆 등급은 회사의 무보증 선순위 등급이라 해당 사모채·메자닌 자체의 등급은 아닙니다. 수익률은 메자닌은 만기보장수익률, 사모채는 표면이율, 공모채는 확정 발행금리입니다. 실질 만기는 풋이 있으면 첫 풋까지입니다. 이미 납입이 끝난 딜은 조건 비교와 인수자 파악용이고, <b>납입 전</b> 표시가 있는 건은 아직 진행 중입니다. 사모채에는 공시 원문이 없어 특이점을 알 수 없습니다.';
+ $('#cdAll').onchange=e=>{CU.all=e.target.checked;renderCand()}}
+$('#cdTab').onclick=e=>{const b=e.target.closest('button');if(!b)return;CU.tab=b.dataset.v;mark('#cdTab',b);renderCand()};
+// ---- 새로 나온 것
+const TD={r:1};const rd8=r=>r?`${r.slice(0,4)}-${r.slice(4,6)}-${r.slice(6,8)}`:'';
+function prevSignals(){const keep=D,a=new Date(dloc(D.asof).getTime()-7*864e5),p=ymd(a);try{D={...keep,asof:p,rates:keep.rates.filter(r=>r.d<=p)};return computeSignals()}catch(e){return null}finally{D=keep}}
+function renderToday(){const N=D.niche;if(!N)return;const last=[...D.deals,...D.bonds].reduce((m,x)=>{const d=rd8(x.rcept);return d<=D.asof&&d>m?d:m},'');const from=TD.r===1?last:ymd(new Date(dloc(last).getTime()-6*864e5));const inR=x=>{const d=rd8(x.rcept);return d>=from&&d<=last};
+ $('#tdTag').textContent=from===last?last:`${from} ~ ${last}`;const L=[];const names=(a,f)=>a.slice(0,6).map(f).join(', ')+(a.length>6?` 외 ${a.length-6}건`:'');
+ const isFix=x=>x.board&&(dloc(rd8(x.rcept))-dloc(x.board))/864e5>10;const mz=D.deals.filter(inR),nwz=mz.filter(x=>!isFix(x)).sort((a,b)=>b.amt-a.amt),fx=mz.filter(isFix);
+ L.push(nwz.length?`<b>메자닌 신규 결정 ${nwz.length}건 · ${jo(nwz.reduce((a,x)=>a+x.amt,0))}</b> — ${names(nwz,x=>`${dartL(x.rcept,x.corp)} ${x.type} ${fmt(x.amt)}억(${fmt(x.ytm,1)}%)`)}`:'메자닌 신규 결정 없음');
+ const dr=dealRows().filter(x=>inR(x)&&fitDeal(x));L.push(dr.length?`<b>내 조건에 맞는 딜 ${dr.length}건</b> — ${names(dr,x=>`${dartL(x.rcept,x.corp)} ${x.prod} ${fmt(x.amt)}억 ${fmt(x.y,1)}%`)}`:'내 조건에 맞는 새 딜 없음');
+ if(fx.length)L.push(`정정 공시 ${fx.length}건(납입일·조건 변경) — ${names(fx,x=>dartL(x.rcept,x.corp))}`);
+ const bn=D.bonds.filter(x=>inR(x)&&x.ck!=='cp');if(bn.length){const u=[...new Map(bn.map(x=>[x.corp,x])).values()];L.push(`<b>공모채 공시 ${u.length}개사 · ${jo(bn.reduce((a,x)=>a+x.amt,0))}</b> — ${names(u,x=>`${dartL(x.rcept,x.corp)}${x.grade?' '+x.grade:''}`)}`)}
+ const ev=new Map();[...N.contacts,...(D.due?D.due.cos:[])].forEach(c=>(c.ev||[]).forEach(e=>{if(e.lvl==='red'&&e.d>=from&&e.d<=D.asof)ev.set(e.rcept,[c.corp,e])}));if(ev.size)L.push(`<b style="color:var(--red)">만기 도래 기업의 부실 공시 ${ev.size}건</b> — ${names([...ev.values()],([c,e])=>`${esc(c)} ${dartL(e.rcept,e.nm)}`)}`);
+ if(N.new_pri){const c=N.contacts.filter(c=>N.new_pri.includes(c.k));L.push(c.length?`<b>우선 접촉 신규 ${c.length}곳</b>(${N.prev} 대비) — ${names(c,x=>`${esc(x.corp)} ${fmt(x.need)}억`)}`:`우선 접촉 명단 변화 없음(${N.prev} 대비)`)}
+ const rc=N.radar.filter(x=>!x.thin&&x.score!=null&&x.score7!=null&&Math.abs(x.score-x.score7)>=3);if(rc.length)L.push(`<b>레이더 1주 변화</b> — ${rc.map(x=>`${x.nm} ${x.score7}→${x.score}`).join(', ')}`);
+ try{const a=computeSignals(),b=prevSignals(),ch=[];if(b)['flow','rates','issrate','demand','deals'].forEach(k=>a[k].forEach((x,i)=>{const y=b[k][i];if(y&&y.l!==x.l&&x.l!=='n'&&y.l!=='n')ch.push(`${x.t.replace(/\s*\(.*$/,'')} ${LV[y.l][0]}→${LV[x.l][0]}`)}));L.push(ch.length?`<b>신호등 1주 변화</b> — ${ch.join(', ')}`:'신호등 1주 변화 없음')}catch(e){console.error('today',e)}
+ $('#tdList').innerHTML=L.map(x=>`<li>${x}</li>`).join('')}
+$('#tdR').onclick=e=>{const b=e.target.closest('button');if(!b)return;TD.r=+b.dataset.v;mark('#tdR',b);renderToday()};
+// ---- 시장 배경 접기
+const FOLD=['sigs','flow','wall','due','over','rates','issrate','demand','market','deals','bondlist','league','src'];
+function setFold(id,shut){const el=document.getElementById(id);if(!el)return;el.classList.toggle('shut',shut);el.querySelector('h2').setAttribute('aria-expanded',String(!shut))}
+FOLD.forEach(id=>{const el=document.getElementById(id);el.classList.add('fold');const h=el.querySelector('h2');h.tabIndex=0;h.setAttribute('role','button');setFold(id,true);const go=()=>{setFold(id,!el.classList.contains('shut'));if(!el.classList.contains('shut'))renderAll()};h.onclick=go;h.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+function openHash(h){const id=(h||'').slice(1);if(FOLD.includes(id)){setFold(id,false);if(D)renderAll()}}
+document.querySelector('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a)openHash(a.getAttribute('href'))});addEventListener('hashchange',()=>openHash(location.hash));
+$('#fAll').onclick=e=>{const open=FOLD.some(id=>document.getElementById(id).classList.contains('shut'));FOLD.forEach(id=>setFold(id,!open));e.target.textContent=open?'모두 접기':'모두 펼치기';renderAll()};
+function renderNiche(){if(!D.niche){['today','radar','cand'].forEach(i=>document.getElementById(i).style.display='none');return}syncCond();renderRadar();renderCand();renderToday()}
+function renderAll(){if(!D)return;if(D.niche)renderRadar();renderKpis();try{renderSignals()}catch(e){console.error('signals',e)}renderFlow();renderWall();renderOver();renderBook();renderRates();renderMkt();renderRateTrend()}
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderAll,150)});
 function boot(d){D=d;$('#asof').textContent='기준일 '+d.asof;const c=d.coverage;
  $('#cov').innerHTML=`공모 회사채 ${c.n_bond.toLocaleString()}개 트랜치(${c.bond_first}~), 메자닌 ${c.n_mezz.toLocaleString()}건(${c.mezz_first}~). 2019년 이전 발행분 중 아직 만기가 남은 장기물은 만기벽에서 빠져 있을 수 있음.`;
- setRanges();rtControls();renderAll();try{renderDue()}catch(e){console.error('due',e)}renderDeals();renderBonds();renderLeague()}
+ setRanges();rtControls();renderAll();try{renderDue()}catch(e){console.error('due',e)}renderDeals();renderBonds();renderLeague();try{renderNiche()}catch(e){console.error("niche",e)};if(location.hash)openHash(location.hash)}
 if(window.__DATA__)boot(window.__DATA__);else fetch('data.json').then(r=>r.json()).then(boot);
 </script>
 </body>

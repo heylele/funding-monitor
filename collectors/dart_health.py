@@ -84,10 +84,15 @@ def amt(s):
 
 
 def periods():
-    y = TODAY.year
-    # 공시 시점 고려: 3분기(11014)는 11월 중순, 반기(11012)는 8월 중순, 사업(11011)은 3월 말
-    cand = [(y, "11014"), (y, "11012"), (y - 1, "11011")]
-    return cand
+    """오늘 기준 이미 제출됐을 수 있는 정기보고서를 최신순으로. 연초에도 전년 3분기부터 찾는다"""
+    c = []
+    for y in range(TODAY.year - 2, TODAY.year + 1):
+        # (제출이 시작되는 날, 사업연도, 보고서)
+        c += [(dt.date(y, 5, 1), y, "11013"), (dt.date(y, 7, 25), y, "11012"), (dt.date(y, 10, 25), y, "11014"), (dt.date(y + 1, 2, 15), y, "11011")]
+    c = sorted((x for x in c if x[0] <= TODAY), reverse=True)
+    top = c[:3]   # 최신 3개 보고서 + 그 안에 없으면 직전 사업보고서
+    if not any(x[2] == "11011" for x in top): top.append(next(x for x in c if x[2] == "11011"))
+    return [(y, rc) for _, y, rc in top]
 
 
 RNM = {"11011": "사업", "11012": "반기", "11013": "1분기", "11014": "3분기"}
@@ -97,7 +102,9 @@ def fin(code):
     for y, rc in periods():
         for fs in ("CFS", "OFS"):
             d = call("fnlttSinglAcntAll.json", corp_code=code, bsns_year=str(y), reprt_code=rc, fs_div=fs)
+            if d.get("status") not in ("000", "013"): raise RuntimeError("DART " + str(d.get("status")))   # 연결 실패를 "재무 없음"으로 저장하지 않는다
             if d.get("status") != "000" or not d.get("list"): continue
+            if (d["list"][0].get("currency") or "KRW") != "KRW": return None   # 외화로 공시하는 해외법인은 원화와 섞이지 않게 비워 둔다(재무 확인 필요)
             f = {"period": f"{y} {RNM[rc]}", "basis": "연결" if fs == "CFS" else "별도"}
             std = 0.0; seen = set()
             for row in d["list"]:
@@ -139,9 +146,11 @@ def events(code):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--months", type=int, default=3); ap.add_argument("--max", type=int, default=900)
+    ap.add_argument("--ahead", type=int, default=13, help="선제 접촉 리스트용: 이 개월수 안에 도래하는 기업도 수집")
+    ap.add_argument("--ahead-min", type=float, default=50, help="선제 접촉 대상 최소 도래액(억)")
     a = ap.parse_args()
     if not KEY: print("[health] DART_API_KEY 없음 → 건너뜀"); sys.exit(0)
-    cc = corp_codes()
+    cc = corp_codes(); cc["by_name"] = duelib.Names(cc["by_name"], cc["by_code"])
     obs, S, E = duelib.obligations(TODAY, a.months)
     # 예탁원 발행사명 → DART 고유번호
     codes = {}
@@ -149,14 +158,23 @@ if __name__ == "__main__":
         if o["fin"]: continue   # 금융사(카드·캐피탈·증권 등)는 유동비율 지표가 맞지 않아 제외, 등급으로만 본다
         c = o["corp_code"] or cc["by_name"].get(duelib.norm(o["corp"]))
         if c: codes[c] = codes.get(c, 0) + o["amt"]
+    # 선제 접촉 리스트 대상(3~12개월 안 도래, 기준 금액 이상)도 같이 점검
+    if a.ahead > a.months:
+        far = {}
+        for o in duelib.obligations(TODAY, a.ahead)[0]:
+            if o["fin"] or "PCBO" in (o.get("tm") or ""): continue
+            c = o["corp_code"] or cc["by_name"].get(duelib.norm(o["corp"]))
+            if c: far[c] = far.get(c, 0) + o["amt"]
+        for c, v in far.items():
+            if v >= a.ahead_min: codes[c] = max(codes.get(c, 0), v)
     path = os.path.join(RAW, "health.json")
     h = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
     stale = (TODAY - dt.timedelta(days=7)).isoformat()
-    todo = [c for c, _ in sorted(codes.items(), key=lambda kv: -kv[1]) if h.get(c, {}).get("asof", "") < stale][: a.max]
+    todo = [c for c, _ in sorted(codes.items(), key=lambda kv: -kv[1]) if h.get(c, {}).get("asof", "") < stale or (not h[c].get("fin") and h[c].get("v") != 2)][: a.max]
     print(f"[health] 기간 {S}~{E} 도래 {len(obs)}건, 기업 {len(codes)}곳, 새로 수집 {len(todo)}곳")
 
     def one(c):
-        try: return c, {"asof": TODAY.isoformat(), "fin": fin(c), "ev": events(c)}
+        try: return c, {"asof": TODAY.isoformat(), "v": 2, "fin": fin(c), "ev": events(c)}
         except Exception as e: return c, None
 
     t0 = time.time()

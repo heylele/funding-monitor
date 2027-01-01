@@ -49,8 +49,13 @@ jobs:
         run: python collectors/price_collect.py || true
       - name: 만기 도래 기업 재무·공시 (유동성 점검)
         env: { DART_API_KEY: "${{ secrets.DART_API_KEY }}" }
-        run: python collectors/dart_health.py
+        run: python collectors/dart_health.py --max 1500
         timeout-minutes: 60
+        continue-on-error: true
+      - name: 기업 업종 (DART 기업개황, 새 기업만)
+        env: { DART_API_KEY: "${{ secrets.DART_API_KEY }}" }
+        run: python collectors/dart_industry.py
+        timeout-minutes: 30
         continue-on-error: true
       - name: Build
         run: python build.py

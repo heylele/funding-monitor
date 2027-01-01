@@ -13,6 +13,10 @@
 | `collectors/ksd_collect.py` | 금융위원회·예탁결제원 채권기본정보(공공데이터포털): 월말 잔존 스냅샷을 ISIN으로 합쳐 사모채·은행채·여전채·ABS·공사채 발행/만기 재구성(2020-07~). 최신 잔액은 `ksd_live.json` |
 | `duelib.py` | 이달~2개월 뒤 말일에 도래하는 회사채(공모·사모, 예탁원 잔액)·CB/BW/EB 만기·풋(DART, 예탁원 잔액 매칭)을 기업 단위로 모으는 공통 로직 |
 | `collectors/dart_health.py` | 만기 도래 기업의 최근 분기 재무(현금·유동비율·부채비율·영업이익·자본잠식)와 12개월 부실 공시(회생·기한이익상실·원리금 미지급·감사의견·관리종목 등) 수집 → `data/raw/health.json` (기업별 7일 캐시) |
+| `collectors/price_collect.py` | 금융위 주식시세정보 V2(`GetStockSecuritiesInfoService_V2`) 종가·시가총액 → `data/raw/prices.json`. 연결 실패 시 직전 시세 유지 |
+| `collectors/dart_industry.py` | DART 기업개황 업종코드 → `data/raw/industry.json` (기업별 1회, 새 기업만) |
+| `grades.py` | 회사별 무보증 선순위 회사채 등급표(현재/과거 구분). 보증사채·후순위·신종·CP 제외 |
+| `niche.py` | 니치 레이더 점수(차환 압력·공급 공백·보상)와 선제 접촉 리스트. `build.py`가 호출, 일별 기록은 `data/raw/niche_hist.json` |
 | `build.py` | 집계·만기벽·오버행·특이점 플래그 → `docs/data.json` |
 | `docs/index.html` | 대시보드 (GitHub Pages) |
 

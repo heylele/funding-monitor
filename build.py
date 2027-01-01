@@ -160,7 +160,8 @@ for m in mezz:
     gap = round((cur / px_ - 1) * 100, 1) if cur and px_ else None
     zone = None
     if gap is not None:
-        zone = "내가격" if cur >= px_ else ("리픽싱 구간" if m.get("floor") and cur >= m["floor"] else "하한 아래")
+        fl = m.get("floor")
+        zone = "내가격" if cur >= px_ else ("리픽싱 구간" if cur >= fl else "하한 아래") if fl else ("전환가 아래" if cur >= px_ * 0.7 else "전환가 70% 미만")
     over_deals.append({"conv": c, "put": p_ if (p_ and (not m.get("mat") or p_ < m["mat"])) else None, "conv_in": conv_in, "put_in": put_in, "conv_open": conv_open,
                        "corp": m["corp"], "cls": LISTED.get(m["cls"], m["cls"]), "type": m["type"], "tm": m.get("tm"),
                        "amt": round(m["amt"] / EOK, 1), "px": px_, "floor": m.get("floor"), "cur": cur, "gap": gap, "zone": zone,
@@ -413,10 +414,14 @@ leagues = {"bond_uw": league(uw_rows, y1), "mezz_inv": league(inv_rows, y1)}
 import duelib
 health = load("health.json", {}) or {}
 ccodes = load("corp_codes.json", {}) or {}
-by_name, by_code = ccodes.get("by_name", {}), ccodes.get("by_code", {})
-grade_by_code = {}
-for b in sorted(bonds, key=lambda r: r.get("pay") or ""):
-    if b.get("grade"): grade_by_code[b["corp_code"]] = b["grade"]
+by_code = ccodes.get("by_code", {})
+by_name = duelib.Names(ccodes.get("by_name", {}), by_code)
+import grades
+_live = load("ksd_live.json", {}) or {}
+_kb = ksd or {}
+CGR = grades.build(dt.date.today(), bonds, _kb.values(), _live.get("bal", {}), _live.get("bas", "0"), by_name)   # 키 → [등급, 기준일, 현재 여부]
+def cgr_of(code, nm): return CGR.get(code or by_name.get(duelib.norm(nm)) or "N:" + duelib.norm(nm))
+grade_by_code = {k: v[0] for k, v in CGR.items() if v[2]}
 cls_by_code = {m["corp_code"]: m.get("cls") for m in mezz}
 m6 = (dt.date.today() - dt.timedelta(days=183)).isoformat()
 refi6 = collections.defaultdict(lambda: [0, 0.0])
@@ -436,8 +441,7 @@ for o in obs:
         sc = by_code.get(code, [None, ""])[1] if code else ""
         cl = cls_by_code.get(code) or o.get("cls")
         mk = LISTED.get(cl) if cl else ("상장" if sc else "비상장")
-        g = due_grp[k] = {"code": code, "corp": nm, "mk": mk, "fin": o["fin"], "grade": grade_by_code.get(code), "items": []}
-    if o.get("grade") and not g["grade"]: g["grade"] = o["grade"]
+        g = due_grp[k] = {"code": code, "corp": nm, "mk": mk, "fin": o["fin"], "grade": grade_by_code.get(k), "items": []}
     it = {x: o.get(x) for x in ("d", "ev", "prod", "amt", "basis", "offr", "exact", "rcept", "px", "floor", "mat")}
     it["tm"] = o.get("tm") if o["prod"] in ("CB", "BW", "EB") else (o.get("tm") or "")
     if o.get("grade"): it["gr"] = o["grade"]
@@ -456,9 +460,22 @@ for k, g in due_grp.items():
     g["items"].sort(key=lambda x: x["d"])
     due_cos.append(g)
 due_cos.sort(key=lambda g: -sum(i["amt"] for i in g["items"]))
+# ---------------------------------------------------------------- 니치 레이더·선제 접촉 리스트
+import niche
+def rates_on(d, ten):   # ten=None 이면 회사채 AA- 3년, 아니면 비슷한 만기 국고
+    if ten is not None: return ktb_on(d, ten)
+    i = bisect.bisect_right(_rd, d) - 1
+    return rate_by_d[_rd[i]].get("aa3") if i >= 0 else None
+niche_out = niche.build(dt.date.today(), bonds, bcat, mezz, [(iss, exp, r) for c, iss, exp, r in ksd_rows if c == "k_cprv"], rates_on,
+                        health, by_name, by_code, grade_by_code, cls_by_code, LISTED, PX, pnorm, load("industry.json", {}))
 due = {"from": DUE_S, "to": DUE_E, "cos": due_cos, "n_health": sum(1 for g in due_cos if g.get("h_asof"))}
 
-out = {"asof": TODAY, "due": due, "daily": daily_rows, "wall": wall_rows, "overhang": over_rows, "put": put_rows, "over_deals": over_deals, "price_asof": price_asof, "leagues": leagues,
+cgr = {}
+for nm, code in [(c["corp"], c["code"]) for c in niche_out["contacts"]] + [(c["corp"], c["code"]) for c in due_cos] + [(x["corp"], None) for x in niche_out["prv"]] \
+        + [(x["corp"], x["corp_code"]) for x in mezz + bonds if (x.get("pay") or x.get("board") or "") > (dt.date.today() - dt.timedelta(days=370)).isoformat()]:
+    e = cgr_of(code, nm)
+    if e: cgr[nm] = e
+out = {"asof": TODAY, "cgr": cgr, "niche": niche_out, "due": due, "daily": daily_rows, "wall": wall_rows, "overhang": over_rows, "put": put_rows, "over_deals": over_deals, "price_asof": price_asof, "leagues": leagues,
        "rates": [{k: r[k] for k in ("d", "ktb3", "aa3", "bbb3", "cp91", "base") if k in r} for r in rates],
        "ecos_q": ecos_q, "deals": deals, "mezz_rates": mezz_rates, "bond_rates": bond_rates, "ksd_rates": ksd_rates, "book_m": book_m, "ksd_wall": ksd_wall,
        "ksd_meta": {"from": KSD_FROM, "last_snap": last_snap, "n": len(ksd_rows)}, "mkt_year": mkt_year, "bonds": bond_list,
